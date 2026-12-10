@@ -2,6 +2,7 @@
 #include "frontends/libretro/diskcontrol.h"
 #include "frontends/libretro/environment.h"
 #include "frontends/libretro/retroregistry.h"
+#include "frontends/libretro/vfsfile.h"
 
 #include "Core.h"
 #include "CardManager.h"
@@ -9,6 +10,7 @@
 #include "Harddisk.h"
 
 #include <fstream>
+#include <sstream>
 #include <filesystem>
 
 namespace
@@ -147,11 +149,12 @@ namespace ra2
     bool DiskControl::insertPlaylist(const std::string &path)
     {
         const std::filesystem::path playlistPath(path);
-        std::ifstream playlist(playlistPath);
-        if (!playlist)
+        std::string playlistData;
+        if (!ra2::vfsReadFile(path, playlistData))
         {
             return false;
         }
+        std::istringstream playlist(playlistData);
 
         myImages.clear();
         const std::filesystem::path parent = playlistPath.parent_path();

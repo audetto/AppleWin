@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cctype>
 #include <unistd.h>
 
 namespace
@@ -22,7 +23,32 @@ namespace
             }
         }
     };
+
+    FileApiOpen ourOpen = fopen;
+    FileApiAccess ourAccess = access;
+
+    // scheme "://" (RFC 3986: a letter, then letters, digits, '+', '-', '.'):
+    // a frontend path such as smb://... or saf://..., not a local file
+    bool hasScheme(const char *filename)
+    {
+        const char *p = filename;
+        if (!isalpha((unsigned char)*p))
+        {
+            return false;
+        }
+        while (isalnum((unsigned char)*p) || *p == '+' || *p == '-' || *p == '.')
+        {
+            ++p;
+        }
+        return p[0] == ':' && p[1] == '/' && p[2] == '/';
+    }
 } // namespace
+
+void SetFileApiHooks(FileApiOpen open, FileApiAccess access_)
+{
+    ourOpen = open ? open : fopen;
+    ourAccess = access_ ? access_ : access;
+}
 
 DWORD SetFilePointer(HANDLE hFile, LONG lDistanceToMove, PLONG lpDistanceToMoveHigh, DWORD dwMoveMethod)
 {
@@ -91,17 +117,17 @@ HANDLE CreateFile(
     if (dwCreationDisposition == CREATE_NEW || dwCreationDisposition == CREATE_ALWAYS)
     {
         if (dwDesiredAccess & GENERIC_READ)
-            f = fopen(lpFileName, "w+");
+            f = ourOpen(lpFileName, "w+");
         else
-            f = fopen(lpFileName, "w");
+            f = ourOpen(lpFileName, "w");
     }
 
     if (dwCreationDisposition == OPEN_EXISTING)
     {
         if (dwDesiredAccess & GENERIC_WRITE)
-            f = fopen(lpFileName, "r+");
+            f = ourOpen(lpFileName, "r+");
         else
-            f = fopen(lpFileName, "r");
+            f = ourOpen(lpFileName, "r");
     }
 
     if (f)
@@ -118,11 +144,11 @@ DWORD GetFileAttributes(const char *filename)
 {
     // minimum is R_OK
     // no point checking F_OK as it is useless
-    const int read = access(filename, R_OK);
+    const int read = ourAccess(filename, R_OK);
     if (read)
         return INVALID_FILE_ATTRIBUTES;
 
-    const int write = access(filename, W_OK);
+    const int write = ourAccess(filename, W_OK);
     if (write)
         return FILE_ATTRIBUTE_READONLY;
 
@@ -133,6 +159,17 @@ DWORD GetFullPathName(const char *filename, DWORD length, char *buffer, char **f
 {
     // what is the filename does not exist?
     // unfortunately realpath returns -ENOENT
+    // a frontend path (scheme://) is absolute already, and realpath cannot see it
+    if (hasScheme(filename))
+    {
+        if (strlen(filename) >= length)
+        {
+            *buffer = 0;
+            return strlen(filename) + 1;
+        }
+        strcpy(buffer, filename);
+        return strlen(buffer);
+    }
     const char *result = realpath(filename, buffer);
     if (!result)
     {
