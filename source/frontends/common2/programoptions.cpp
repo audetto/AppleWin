@@ -84,16 +84,16 @@ namespace common2
 
         if (!options.customRomVideo.empty())
         {
-          if (!GetVideo().ReadVideoRomFile(options.customRomVideo.c_str()))
-          {
-            std::string msg = "Failed to load video rom (not found or not exactly 2/4/8/16KiB)";
-            LogFileOutput("%s\n", msg.c_str());
-            GetFrame().FrameMessageBox(msg.c_str(), "AppleWin Error", MB_OK);
-          }
-          else
-          {
-            GetVideo().SetVideoRomRockerSwitch(true);  // Use PAL char set
-          }
+            if (!GetVideo().ReadVideoRomFile(options.customRomVideo.c_str()))
+            {
+                std::string msg = "Failed to load video rom (not found or not exactly 2/4/8/16KiB)";
+                LogFileOutput("%s\n", msg.c_str());
+                GetFrame().FrameMessageBox(msg.c_str(), "AppleWin Error", MB_OK);
+            }
+            else
+            {
+                GetVideo().SetVideoRomRockerSwitch(true); // Use PAL char set
+            }
         }
 
         if (!options.wavFileSpeaker.empty())
@@ -107,7 +107,7 @@ namespace common2
         {
             if (RiffInitWriteFile(options.wavFileMockingboard.c_str(), MockingboardCard::SAMPLE_RATE, 2))
             {
-                GetCardMgr().GetMockingboardCardMgr().OutputToRiff();
+                GetCardMgr().GetMockingboardCardMgr().OutputAYToRiff();
             }
         }
 
