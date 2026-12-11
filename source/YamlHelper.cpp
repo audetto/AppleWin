@@ -31,27 +31,9 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 int YamlHelper::InitParser(const char* pPathname)
 {
-	// read with the same file API as the disk images (CreateFile, ReadFile),
-	// so a frontend that routes it elsewhere (the libretro core: smb://, saf://)
-	// reaches the save-state too
-	HANDLE hFile = CreateFile(pPathname, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-	if (hFile == INVALID_HANDLE_VALUE)
+	m_hFile = fopen(pPathname, "r");
+	if (m_hFile == NULL)
 	{
-		return 0;
-	}
-
-	const DWORD size = GetFileSize(hFile, NULL);
-	bool bRes = size != (DWORD)-1;	// INVALID_FILE_SIZE
-	if (bRes)
-	{
-		m_buffer.resize(size);
-		DWORD dwBytesRead = 0;
-		bRes = size == 0 || (ReadFile(hFile, &m_buffer[0], size, &dwBytesRead, NULL) && dwBytesRead == size);
-	}
-	CloseHandle(hFile);
-	if (!bRes)
-	{
-		m_buffer.clear();
 		return 0;
 	}
 
@@ -61,14 +43,17 @@ int YamlHelper::InitParser(const char* pPathname)
 	}
 
 	// Note: C/C++ > Pre-Processor: YAML_DECLARE_STATIC;
-	yaml_parser_set_input_string(&m_parser, (const unsigned char*)m_buffer.data(), m_buffer.size());
+	yaml_parser_set_input_file(&m_parser, m_hFile);
 
 	return 1;
 }
 
 void YamlHelper::FinaliseParser()
 {
-	m_buffer.clear();
+	if (m_hFile)
+		fclose(m_hFile);
+
+	m_hFile = NULL;
 
 	yaml_event_delete(&m_newEvent);
 	yaml_parser_delete(&m_parser);

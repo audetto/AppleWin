@@ -29,7 +29,8 @@ class YamlHelper
 friend class YamlLoadHelper;	// YamlLoadHelper can access YamlHelper's private members
 
 public:
-	YamlHelper()
+	YamlHelper() :
+		m_hFile(NULL)
 	{
 		memset(&m_parser, 0, sizeof(m_parser));
 		memset(&m_newEvent, 0, sizeof(m_newEvent));
@@ -64,7 +65,7 @@ private:
 
 	std::string m_scalarName;
 
-	std::string m_buffer;	// the whole file, which the parser reads from
+	FILE* m_hFile;
 	char m_AsciiToHex[256];
 
 	MapYaml m_mapYaml;

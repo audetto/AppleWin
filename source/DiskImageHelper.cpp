@@ -36,167 +36,11 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "zlib.h"
 #include "minizip/unzip.h"
 
-#include <vector>
-
 #include "CPU.h"
 #include "DiskImage.h"
 #include "Log.h"
 #include "Memory.h"
 #include "Interface.h"
-
-// .gz and .zip images are read and written with the same file API as the
-// plain ones (CreateFile, ReadFile, ...), not with zlib's and minizip's own
-// stdio, so a frontend that routes that API elsewhere (the libretro core: paths
-// such as smb:// or saf:// that only its frontend can open) reaches them too.
-namespace
-{
-	bool ReadWholeFile(const char* pszFilename, std::vector<BYTE>& data)
-	{
-		HANDLE hFile = CreateFile(pszFilename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-		if (hFile == INVALID_HANDLE_VALUE)
-			return false;
-
-		const DWORD size = GetFileSize(hFile, NULL);
-		bool bRes = size != (DWORD)-1;	// INVALID_FILE_SIZE
-		if (bRes)
-		{
-			data.resize(size);
-			DWORD dwBytesRead = 0;
-			bRes = size == 0 || (ReadFile(hFile, data.data(), size, &dwBytesRead, NULL) && dwBytesRead == size);
-		}
-		CloseHandle(hFile);
-		return bRes;
-	}
-
-	bool WriteWholeFile(const char* pszFilename, const BYTE* pData, const DWORD size)
-	{
-		HANDLE hFile = CreateFile(pszFilename, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-		if (hFile == INVALID_HANDLE_VALUE)
-			return false;
-
-		DWORD dwBytesWritten = 0;
-		const bool bRes = size == 0 || (WriteFile(hFile, pData, size, &dwBytesWritten, NULL) && dwBytesWritten == size);
-		CloseHandle(hFile);
-		return bRes;
-	}
-
-	// as gzread: every gzip member one after the other, and data without the gzip magic as it is
-	int Gunzip(const std::vector<BYTE>& in, std::vector<BYTE>& out, const size_t maxSize)
-	{
-		out.clear();
-		if (in.size() < 2 || in[0] != 0x1f || in[1] != 0x8b)
-		{
-			out = in;
-			return Z_OK;
-		}
-
-		z_stream zs;
-		memset(&zs, 0, sizeof(zs));
-		if (inflateInit2(&zs, 16 + MAX_WBITS) != Z_OK)
-			return Z_STREAM_ERROR;
-
-		zs.next_in = const_cast<Bytef*>(in.data());
-		zs.avail_in = (uInt)in.size();
-
-		BYTE chunk[64 * 1024];
-		int res = Z_OK;
-		while (res == Z_OK)
-		{
-			zs.next_out = chunk;
-			zs.avail_out = sizeof(chunk);
-			res = inflate(&zs, Z_NO_FLUSH);
-			if (res != Z_OK && res != Z_STREAM_END)
-				break;
-			out.insert(out.end(), chunk, chunk + (sizeof(chunk) - zs.avail_out));
-			if (out.size() > maxSize)
-				break;
-			if (res == Z_STREAM_END && zs.avail_in >= 2 && zs.next_in[0] == 0x1f && zs.next_in[1] == 0x8b)
-				res = inflateReset(&zs);
-			else if (res == Z_OK && zs.avail_in == 0 && zs.avail_out != 0)
-				res = Z_DATA_ERROR;		// truncated
-		}
-		inflateEnd(&zs);
-		return res == Z_STREAM_END || out.size() > maxSize ? Z_OK : res;
-	}
-
-	bool Gzip(const BYTE* pData, const UINT size, std::vector<BYTE>& out)
-	{
-		z_stream zs;
-		memset(&zs, 0, sizeof(zs));
-		if (deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, 16 + MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK)
-			return false;
-
-		out.resize(deflateBound(&zs, size) + 32);
-		zs.next_in = const_cast<Bytef*>(pData);
-		zs.avail_in = size;
-		zs.next_out = out.data();
-		zs.avail_out = (uInt)out.size();
-		const int res = deflate(&zs, Z_FINISH);
-		out.resize(zs.total_out);
-		deflateEnd(&zs);
-		return res == Z_STREAM_END;
-	}
-
-	// minizip on CreateFile & co.
-	voidpf ZCALLBACK ZipOpen(voidpf, const char* filename, int mode)
-	{
-		HANDLE hFile;
-		if ((mode & ZLIB_FILEFUNC_MODE_READWRITEFILTER) == ZLIB_FILEFUNC_MODE_READ)
-			hFile = CreateFile(filename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-		else if (mode & ZLIB_FILEFUNC_MODE_EXISTING)
-			hFile = CreateFile(filename, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-		else
-			hFile = CreateFile(filename, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-		return hFile == INVALID_HANDLE_VALUE ? NULL : hFile;
-	}
-
-	uLong ZCALLBACK ZipRead(voidpf, voidpf stream, void* buf, uLong size)
-	{
-		DWORD dwBytesRead = 0;
-		ReadFile((HANDLE)stream, buf, size, &dwBytesRead, NULL);
-		return dwBytesRead;
-	}
-
-	uLong ZCALLBACK ZipWrite(voidpf, voidpf stream, const void* buf, uLong size)
-	{
-		DWORD dwBytesWritten = 0;
-		WriteFile((HANDLE)stream, buf, size, &dwBytesWritten, NULL);
-		return dwBytesWritten;
-	}
-
-	long ZCALLBACK ZipTell(voidpf, voidpf stream)
-	{
-		const DWORD pos = SetFilePointer((HANDLE)stream, 0, NULL, FILE_CURRENT);
-		return pos == INVALID_SET_FILE_POINTER ? -1 : (long)pos;
-	}
-
-	long ZCALLBACK ZipSeek(voidpf, voidpf stream, uLong offset, int origin)
-	{
-		DWORD method = FILE_BEGIN;
-		if (origin == ZLIB_FILEFUNC_SEEK_CUR)
-			method = FILE_CURRENT;
-		else if (origin == ZLIB_FILEFUNC_SEEK_END)
-			method = FILE_END;
-		return SetFilePointer((HANDLE)stream, (LONG)offset, NULL, method) == INVALID_SET_FILE_POINTER ? -1 : 0;
-	}
-
-	int ZCALLBACK ZipClose(voidpf, voidpf stream)
-	{
-		CloseHandle((HANDLE)stream);
-		return 0;
-	}
-
-	int ZCALLBACK ZipError(voidpf, voidpf)
-	{
-		return 0;
-	}
-
-	zlib_filefunc_def* ZipFileFuncs()
-	{
-		static zlib_filefunc_def funcs = { ZipOpen, ZipRead, ZipWrite, ZipTell, ZipSeek, ZipClose, ZipError, NULL };
-		return &funcs;
-	}
-}
 
 ImageInfo::ImageInfo()
 {
@@ -382,11 +226,18 @@ bool CImageBase::WriteImageData(ImageInfo* pImageInfo, LPBYTE pSrcBuffer, const 
 	else if (pImageInfo->FileType == eFileGZip)
 	{
 		// Write entire compressed image each time (dirty track change or dirty disk removal or a HDD block is written)
-		std::vector<BYTE> compressed;
-		if (!Gzip(pImageInfo->pImageBuffer, pImageInfo->uImageSize, compressed))
+		gzFile hGZFile = gzopen(pImageInfo->szFilename.c_str(), "wb");
+		if (hGZFile == NULL)
 			return false;
 
-		if (!WriteWholeFile(pImageInfo->szFilename.c_str(), compressed.data(), (DWORD)compressed.size()))
+		int nLen = gzwrite(hGZFile, pImageInfo->pImageBuffer, pImageInfo->uImageSize);
+		int nRes = gzclose(hGZFile);	// close before returning (due to error) to avoid resource leak
+		hGZFile = NULL;
+
+		if (nLen != pImageInfo->uImageSize)
+			return false;
+
+		if (nRes != Z_OK)
 			return false;
 	}
 	else if (pImageInfo->FileType == eFileZip)
@@ -398,7 +249,7 @@ bool CImageBase::WriteImageData(ImageInfo* pImageInfo, LPBYTE pSrcBuffer, const 
 		if (pImageInfo->uNumEntriesInZip > 1)
 			return false;
 
-		zipFile hZipFile = zipOpen2(pImageInfo->szFilename.c_str(), APPEND_STATUS_CREATE, NULL, ZipFileFuncs());
+		zipFile hZipFile = zipOpen(pImageInfo->szFilename.c_str(), APPEND_STATUS_CREATE);
 		if (hZipFile == NULL)
 			return false;
 
@@ -1773,22 +1624,37 @@ void CImageHelperBase::GetCharLowerExt2(char* pszExt, LPCTSTR pszImageFilename, 
 
 ImageError_e CImageHelperBase::CheckGZipFile(LPCTSTR pszImageFilename, ImageInfo* pImageInfo)
 {
-	std::vector<BYTE> compressed;
-	if (!ReadWholeFile(pszImageFilename, compressed))
+	gzFile hGZFile = gzopen(pszImageFilename, "rb");
+	if (hGZFile == NULL)
 		return eIMAGE_ERROR_UNABLE_TO_OPEN_GZ;
 
-	std::vector<BYTE> uncompressed;
-	if (Gunzip(compressed, uncompressed, GetMaxImageSize()) != Z_OK)
-		return eIMAGE_ERROR_GZ;
+	// determine uncompressed file length
+	UINT fileSize = 0;
+	{
+		const UINT tempBufferSize = 256 * 1024;
+		BYTE* tempBuffer = new BYTE[tempBufferSize];
+		while (int len = gzread(hGZFile, tempBuffer, tempBufferSize))
+			fileSize += len;
+		delete[] tempBuffer;
+		int res = gzrewind(hGZFile);
+		if (res != 0)
+			return eIMAGE_ERROR_GZ;
+	}
 
-	const UINT fileSize = (UINT)uncompressed.size();
 	if (fileSize == 0 || fileSize > GetMaxImageSize())
 		return eIMAGE_ERROR_BAD_SIZE;
 
 	pImageInfo->pImageBuffer = new BYTE[fileSize];
-	memcpy(pImageInfo->pImageBuffer, uncompressed.data(), fileSize);
 
-	const UINT nLen = fileSize;
+	int nLen = gzread(hGZFile, pImageInfo->pImageBuffer, fileSize);
+	int nRes = gzclose(hGZFile);	// close before returning (due to error) to avoid resource leak
+	hGZFile = NULL;
+
+	if (nLen <= 0)
+		return eIMAGE_ERROR_BAD_SIZE;
+
+	if (nRes != Z_OK)
+		return eIMAGE_ERROR_GZ;
 
 	//
 
@@ -1815,7 +1681,7 @@ ImageError_e CImageHelperBase::CheckGZipFile(LPCTSTR pszImageFilename, ImageInfo
 
 ImageError_e CImageHelperBase::CheckZipFile(LPCTSTR pszImageFilename, ImageInfo* pImageInfo, std::string& strFilenameInZip)
 {
-	unzFile hZipFile = unzOpen2(pszImageFilename, ZipFileFuncs());
+	unzFile hZipFile = unzOpen(pszImageFilename);
 	if (hZipFile == NULL)
 		return eIMAGE_ERROR_UNABLE_TO_OPEN_ZIP;
 
