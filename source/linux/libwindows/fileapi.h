@@ -3,6 +3,8 @@
 #include "wincompat.h"
 #include "winhandles.h"
 
+#include <cstdio>
+
 #define INVALID_FILE_ATTRIBUTES (~0u)
 #define INVALID_SET_FILE_POINTER (~0u)
 
@@ -55,6 +57,14 @@ BOOL WriteFile(
 BOOL DeleteFile(LPCTSTR lpFileName);
 
 DWORD GetFileAttributes(const char *filename);
+
+// How CreateFile opens a file and GetFileAttributes checks one (access(2)
+// semantics): fopen and access unless a frontend sets its own, as the libretro
+// core does for paths only its frontend can reach (smb://, saf://).
+// nullptr restores the default.
+typedef FILE *(*FileApiOpen)(const char *filename, const char *mode);
+typedef int (*FileApiAccess)(const char *filename, int mode);
+void SetFileApiHooks(FileApiOpen open, FileApiAccess access);
 DWORD GetFullPathName(const char *filename, DWORD, char *, char **);
 BOOL GetOpenFileName(LPOPENFILENAME lpofn);
 BOOL GetSaveFileName(LPOPENFILENAME lpofn);

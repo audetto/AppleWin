@@ -15,6 +15,7 @@
 #include "frontends/libretro/environment.h"
 #include "frontends/libretro/retroregistry.h"
 #include "frontends/libretro/serialisation.h"
+#include "frontends/libretro/vfsfile.h"
 #include "frontends/libretro/input/joypad.h"
 #include "frontends/libretro/input/analog.h"
 #include "frontends/libretro/input/mouse.h"
@@ -221,6 +222,12 @@ void retro_set_environment(retro_environment_t cb)
         ra2::log_cb = ra2::logging.log;
     else
         ra2::log_cb = ra2::fallback_log;
+
+    // disk images on paths only the frontend can open (smb://, saf://)
+    ra2::initVfs(cb);
+#ifndef _WIN32
+    SetFileApiHooks(ra2::vfsFopen, ra2::vfsAccess);
+#endif
 
     static const struct retro_controller_description controllers[] = {
         {"Standard Joypad", RETRO_DEVICE_JOYPAD},
