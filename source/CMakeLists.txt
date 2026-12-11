@@ -97,6 +97,7 @@ set(SOURCE_FILES
   6821.cpp
   NoSlotClock.cpp
   SAM.cpp
+  SSI263Synth.cpp
   z80emu.cpp
   ParallelPrinter.cpp
   ProDOS_Utils.cpp
@@ -167,7 +168,7 @@ set(HEADER_FILES
   6522.h
   VidHD.h
   SSI263.h
-  SSI263Phonemes.h
+  SSI263Synth.h
   Speaker.h
   SoundCore.h
   AY8910.h

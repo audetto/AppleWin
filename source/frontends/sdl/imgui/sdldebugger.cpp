@@ -232,7 +232,7 @@ namespace sa2
     {
         myAddressCycles[regs.pc] = g_nCumulativeCycles - myBaseDebuggerCycles;
 
-        ImGui::PushTabStop(false); // natural ImGui tabbing interacts with Tab switching
+        ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true); // natural ImGui tabbing interacts with Tab switching
         if (ImGui::Begin("Debugger", &showDebugger))
         {
             myCycleTabItems.init();
@@ -382,7 +382,7 @@ namespace sa2
                 }
             }
         }
-        ImGui::PopTabStop(); // natural ImGui tabbing interacts with Tab switching
+        ImGui::PopItemFlag(); // natural ImGui tabbing interacts with Tab switching
 
         if (!showDebugger)
         {
