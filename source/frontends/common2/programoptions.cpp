@@ -26,54 +26,35 @@ namespace common2
         g_bDisableDirectSoundMockingboard = options.noAudio;
 
         bool bBoot = false;
-        CardManager &cardManager = GetCardMgr();
 
-        bool insertDisk2Card = false;
-        LPCSTR szImageName_drive[NUM_DRIVES] = {};
-
-        if (!options.disk1.empty())
         {
-            insertDisk2Card = true;
-            szImageName_drive[DRIVE_1] = options.disk1.c_str();
-        }
+            LPCSTR szImageName_drive[NUM_DRIVES] = {};
 
-        if (!options.disk2.empty())
-        {
-            insertDisk2Card = true;
-            szImageName_drive[DRIVE_2] = options.disk2.c_str();
-        }
-
-        if (insertDisk2Card)
-        {
-            if (cardManager.QuerySlot(SLOT6) != CT_Disk2)
+            if (!options.disk1.empty())
             {
-                cardManager.Insert(SLOT6, CT_Disk2);
+                szImageName_drive[DRIVE_1] = options.disk1.c_str();
+            }
+
+            if (!options.disk2.empty())
+            {
+                szImageName_drive[DRIVE_2] = options.disk2.c_str();
             }
 
             bool driveConnected[NUM_DRIVES] = {true, true};
             InsertFloppyDisks(SLOT6, szImageName_drive, driveConnected, bBoot);
         }
 
-        bool insertHardDiskCard = false;
-        LPCSTR szImageName_harddisk[NUM_HARDDISKS] = {};
-
-        if (!options.hardDisk1.empty())
         {
-            insertHardDiskCard = true;
-            szImageName_harddisk[DRIVE_1] = options.hardDisk1.c_str();
-        }
+            LPCSTR szImageName_harddisk[NUM_HARDDISKS] = {};
 
-        if (!options.hardDisk2.empty())
-        {
-            insertHardDiskCard = true;
-            szImageName_harddisk[DRIVE_2] = options.hardDisk2.c_str();
-        }
-
-        if (insertHardDiskCard)
-        {
-            if (cardManager.QuerySlot(SLOT7) != CT_GenericHDD)
+            if (!options.hardDisk1.empty())
             {
-                cardManager.Insert(SLOT7, CT_GenericHDD);
+                szImageName_harddisk[DRIVE_1] = options.hardDisk1.c_str();
+            }
+
+            if (!options.hardDisk2.empty())
+            {
+                szImageName_harddisk[DRIVE_2] = options.hardDisk2.c_str();
             }
 
             InsertHardDisks(SLOT7, szImageName_harddisk, bBoot);
