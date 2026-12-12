@@ -15,6 +15,7 @@
 #include "frontends/libretro/environment.h"
 #include "frontends/libretro/retroregistry.h"
 #include "frontends/libretro/serialisation.h"
+#include "frontends/libretro/vfscopy.h"
 #include "frontends/libretro/input/joypad.h"
 #include "frontends/libretro/input/analog.h"
 #include "frontends/libretro/input/mouse.h"
@@ -222,6 +223,9 @@ void retro_set_environment(retro_environment_t cb)
     else
         ra2::log_cb = ra2::fallback_log;
 
+    // content on paths only the frontend can open (smb://, saf://)
+    ra2::initVfs(cb);
+
     static const struct retro_controller_description controllers[] = {
         {"Standard Joypad", RETRO_DEVICE_JOYPAD},
         {"Analog Joypad", RETRO_DEVICE_ANALOG},
@@ -342,7 +346,8 @@ bool retro_load_game(const retro_game_info *info)
             const std::string gamePath = info->path;
             if (endsWith(gamePath, snapshotEnding))
             {
-                ok = game->loadSnapshot(gamePath);
+                const std::string snapshotPath = ra2::localCopy(gamePath);
+                ok = !snapshotPath.empty() && game->loadSnapshot(snapshotPath);
             }
             else if (endsWith(gamePath, playlistEnding))
             {
@@ -394,6 +399,7 @@ bool retro_load_game(const retro_game_info *info)
 void retro_unload_game(void)
 {
     ourGame.reset();
+    ra2::removeLocalCopies();
     ra2::log_cb(RETRO_LOG_INFO, "RA2: %s\n", __FUNCTION__);
 }
 
