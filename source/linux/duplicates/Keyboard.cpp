@@ -11,31 +11,45 @@ namespace
     std::queue<BYTE> keys;
     BYTE keycode = 0;
     bool bKeyWasRead = false;
+
+    void addKeyToBuffer(BYTE key, bool queue)
+    {
+        if (!queue)
+        {
+            // only queue when pasting text, not for interactive typing.
+            std::queue<BYTE>().swap(keys);
+            bKeyWasRead = false;
+        }
+        else if (bKeyWasRead && !keys.empty())
+        {
+            // If the previous key was read by the CPU but not cleared (ignored),
+            // we overwrite it (pop it) to prevent blocking the queue.
+            keys.pop();
+            bKeyWasRead = false;
+        }
+
+        keys.push(key);
+    }
+
 } // namespace
 
 void addKeyToBuffer(BYTE key)
 {
-    // If the previous key was read by the CPU but not cleared (ignored),
-    // we overwrite it (pop it) to prevent blocking the queue.
-    if (bKeyWasRead && !keys.empty())
-    {
-        keys.pop();
-        bKeyWasRead = false;
-    }
-    keys.push(key);
+    addKeyToBuffer(key, false);
 }
 
 void addTextToBuffer(const char *text)
 {
+    const bool queue = true;
     while (*text)
     {
         if (*text == '\n')
         {
-            addKeyToBuffer(0x0d);
+            addKeyToBuffer(0x0d, queue);
         }
         else if (*text >= 0x20 && *text <= 0x7e)
         {
-            addKeyToBuffer(*text);
+            addKeyToBuffer(*text, queue);
         }
         // skip non ASCII characters
         ++text;
