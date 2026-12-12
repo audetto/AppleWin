@@ -2,9 +2,13 @@
 #include "frontends/libretro/environment.h"
 
 #include <cctype>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
+#include <random>
+#include <sstream>
 #include <system_error>
 #include <vector>
 
@@ -16,6 +20,36 @@ namespace
     // where localCopy() puts its copies, once made
     std::filesystem::path ourCopyFolder;
 
+    std::filesystem::path createUniqueSubdir(const std::filesystem::path &parent, const std::string &prefix)
+    {
+        std::error_code error;
+        if (!std::filesystem::create_directories(parent, error) && !std::filesystem::is_directory(parent, error))
+        {
+            return std::filesystem::path();
+        }
+
+        std::random_device rd;
+        uint64_t seed = (static_cast<uint64_t>(rd()) << 32) ^ rd();
+        seed ^= static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+        std::mt19937_64 rng(seed);
+
+        for (int attempt = 0; attempt < 16; ++attempt)
+        {
+            std::ostringstream name;
+            name << prefix << '-' << std::hex << std::setw(16) << std::setfill('0') << rng();
+            const std::filesystem::path candidate = parent / name.str();
+            if (std::filesystem::create_directory(candidate, error))
+            {
+                return candidate;
+            }
+            if (error && error != std::errc::file_exists)
+            {
+                break;
+            }
+        }
+        return std::filesystem::path();
+    }
+
     std::filesystem::path copyFolder()
     {
         if (!ourCopyFolder.empty())
@@ -24,13 +58,12 @@ namespace
         }
 
         std::error_code error;
-        std::filesystem::path folder = std::filesystem::temp_directory_path(error);
+        const std::filesystem::path tempRoot = std::filesystem::temp_directory_path(error);
         if (!error)
         {
-            folder /= "applewin-libretro";
-            if (std::filesystem::create_directories(folder, error) || std::filesystem::is_directory(folder, error))
+            ourCopyFolder = createUniqueSubdir(tempRoot, "applewin-libretro");
+            if (!ourCopyFolder.empty())
             {
-                ourCopyFolder = folder;
                 return ourCopyFolder;
             }
         }
@@ -38,11 +71,7 @@ namespace
         // no temporary folder (Android has none by default): the save folder's
         if (!ra2::save_directory.empty())
         {
-            folder = std::filesystem::path(ra2::save_directory) / "applewin-libretro-tmp";
-            if (std::filesystem::create_directories(folder, error) || std::filesystem::is_directory(folder, error))
-            {
-                ourCopyFolder = folder;
-            }
+            ourCopyFolder = createUniqueSubdir(std::filesystem::path(ra2::save_directory), "applewin-libretro-tmp");
         }
         return ourCopyFolder;
     }
@@ -78,6 +107,11 @@ namespace ra2
 
     bool copyFromFrontend(const std::string &path, const std::string &copy)
     {
+        if (!ourVfs)
+        {
+            return false;
+        }
+
         retro_vfs_file_handle *h = ourVfs->open(path.c_str(), RETRO_VFS_FILE_ACCESS_READ, RETRO_VFS_FILE_ACCESS_HINT_NONE);
         if (!h)
         {
@@ -94,6 +128,7 @@ namespace ra2
             {
                 out.write(buffer.data(), n);
             }
+            out.close();
             ok = out && n == 0;
         }
         ourVfs->close(h);

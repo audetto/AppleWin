@@ -9,6 +9,8 @@
 #include "Disk.h"
 #include "Harddisk.h"
 
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <filesystem>
 
@@ -28,9 +30,21 @@ namespace
         return ra2::getFloppyWriteProtect() ? IMAGE_FORCE_WRITE_PROTECTED : IMAGE_USE_FILES_WRITE_PROTECT_STATUS;
     }
 
+    bool isHardDiskPath(const std::string &path)
+    {
+        std::string ext = std::filesystem::path(path).extension().string();
+        std::transform(
+            ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return ext == ".hdv";
+    }
+
     // A game disk that may be written is used from a copy in the save folder, so
     // the original keeps the checksum RetroAchievements identifies the game by
-    bool copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created)
+    bool copyToSaveFolder(
+        const std::string &path,
+        std::string &copyPath,
+        bool &created,
+        const std::string &localSource = std::string())
     {
         created = false;
         if (ra2::save_directory.empty())
@@ -43,9 +57,11 @@ namespace
         std::error_code error;
         if (!std::filesystem::exists(copy, error))
         {
-            // one only the frontend can open is copied through its VFS
-            if (ra2::isFrontendPath(path) ? !ra2::copyFromFrontend(path, copy.string())
-                                          : !std::filesystem::copy_file(original, copy, error))
+            // one only the frontend can open is copied through its VFS (unless a local copy already exists)
+            const bool copied = !localSource.empty() ? std::filesystem::copy_file(localSource, copy, error)
+                                : ra2::isFrontendPath(path) ? ra2::copyFromFrontend(path, copy.string())
+                                                            : std::filesystem::copy_file(original, copy, error);
+            if (!copied)
             {
                 return false;
             }
@@ -130,10 +146,17 @@ namespace ra2
 
     bool DiskControl::insertDisk(const Drive_e drive, const std::string &path)
     {
+        if (isHardDiskPath(path))
+        {
+            return insertHardDisk(path);
+        }
+
         const bool writeProtected = gameDiskWriteProtection();
         const bool createIfNecessary = IMAGE_DONT_CREATE;
 
-        if (insertFloppyDisk(drive, path, writeProtected, createIfNecessary))
+        std::string failedCopy;
+        bool failedCopyCreated = false;
+        if (insertFloppyDisk(drive, path, writeProtected, createIfNecessary, &failedCopy, &failedCopyCreated))
         {
             myIndex[drive] = 0;
             myImages.clear();
@@ -144,7 +167,7 @@ namespace ra2
             return true;
         }
 
-        return insertHardDisk(path);
+        return insertHardDisk(path, failedCopy, failedCopyCreated);
     }
 
     bool DiskControl::insertPlaylist(const std::string &path)
@@ -266,7 +289,12 @@ namespace ra2
     }
 
     bool DiskControl::insertFloppyDisk(
-        const Drive_e drive, const std::string &path, const bool writeProtected, bool const createIfNecessary)
+        const Drive_e drive,
+        const std::string &path,
+        const bool writeProtected,
+        bool const createIfNecessary,
+        std::string *failedCopy,
+        bool *failedCopyCreated)
     {
         CardManager &cardManager = GetCardMgr();
         Disk2InterfaceCard *disk2Card = dynamic_cast<Disk2InterfaceCard *>(cardManager.GetObj(SLOT6));
@@ -282,13 +310,15 @@ namespace ra2
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
             // a read-only disk only the frontend can open is used from a working copy
-            if (diskPath == path)
+            bool copiedToTemp = false;
+            if (diskPath == path && ra2::isFrontendPath(path))
             {
                 diskPath = ra2::localCopy(path);
                 if (diskPath.empty())
                 {
                     return false;
                 }
+                copiedToTemp = true;
             }
 
             const ImageError_e error = disk2Card->InsertDisk(drive, diskPath, diskWriteProtected, createIfNecessary);
@@ -302,47 +332,88 @@ namespace ra2
                 return true;
             }
 
-            if (created)
+            if (created || copiedToTemp)
             {
-                // not a floppy image, so no copy is needed
-                std::error_code removeError;
-                std::filesystem::remove(diskPath, removeError);
+                if (failedCopy)
+                {
+                    *failedCopy = diskPath;
+                    if (failedCopyCreated)
+                    {
+                        *failedCopyCreated = created;
+                    }
+                }
+                else
+                {
+                    // not a floppy image, so no copy is needed
+                    std::error_code removeError;
+                    std::filesystem::remove(diskPath, removeError);
+                }
             }
         }
 
         return false;
     }
 
-    bool DiskControl::insertHardDisk(const std::string &path)
+    bool DiskControl::insertHardDisk(
+        const std::string &path, const std::string &cachedCopy, const bool cachedCreated)
     {
         CardManager &cardManager = GetCardMgr();
         HarddiskInterfaceCard *harddiskCard = dynamic_cast<HarddiskInterfaceCard *>(cardManager.GetObj(SLOT7));
 
-        if (harddiskCard)
+        if (!harddiskCard)
         {
-            // one only the frontend can open is used from a copy in the save folder, which
-            // keeps what is written to it
-            std::string diskPath = path;
-            bool created = false;
-            if (ra2::isFrontendPath(path) && !copyToSaveFolder(path, diskPath, created))
-            {
-                return false;
-            }
-
-            const bool ok = harddiskCard->Insert(HARDDISK_1, diskPath);
-            if (ok)
-            {
-                storeCurrentDiskFolder(diskPath);
-            }
-            else if (created)
+            if (!cachedCopy.empty())
             {
                 std::error_code removeError;
-                std::filesystem::remove(diskPath, removeError);
+                std::filesystem::remove(cachedCopy, removeError);
             }
-            return ok;
+            return false;
         }
 
-        return false;
+        // one only the frontend can open is used from a copy in the save folder, which
+        // keeps what is written to it
+        std::string diskPath = path;
+        bool created = false;
+        if (ra2::isFrontendPath(path))
+        {
+            if (!cachedCopy.empty() && cachedCreated)
+            {
+                diskPath = cachedCopy;
+                created = true;
+            }
+            else if (!copyToSaveFolder(path, diskPath, created, cachedCopy))
+            {
+                if (!cachedCopy.empty())
+                {
+                    std::error_code removeError;
+                    std::filesystem::remove(cachedCopy, removeError);
+                }
+                return false;
+            }
+        }
+        else if (!cachedCopy.empty() && cachedCreated)
+        {
+            diskPath = cachedCopy;
+            created = true;
+        }
+
+        const bool ok = harddiskCard->Insert(HARDDISK_1, diskPath);
+        if (ok)
+        {
+            storeCurrentDiskFolder(diskPath);
+        }
+        else if (created)
+        {
+            std::error_code removeError;
+            std::filesystem::remove(diskPath, removeError);
+        }
+
+        if (!cachedCopy.empty() && cachedCopy != diskPath)
+        {
+            std::error_code removeError;
+            std::filesystem::remove(cachedCopy, removeError);
+        }
+        return ok;
     }
 
     bool DiskControl::getEjectedState() const

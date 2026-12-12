@@ -67,8 +67,14 @@ namespace ra2
         Drive_e activeDrive() const;
         bool setEjectedStateForDrive(const Drive_e drive, bool state);
         bool insertFloppyDisk(
-            const Drive_e drive, const std::string &path, const bool writeProtected, bool const createIfNecessary);
-        bool insertHardDisk(const std::string &path);
+            const Drive_e drive,
+            const std::string &path,
+            const bool writeProtected,
+            bool const createIfNecessary,
+            std::string *failedCopy = nullptr,
+            bool *failedCopyCreated = nullptr);
+        bool insertHardDisk(
+            const std::string &path, const std::string &cachedCopy = std::string(), const bool cachedCreated = false);
         void storeCurrentDiskFolder(const std::string &path);
 
         // these are here because they are set before we have create a game context
