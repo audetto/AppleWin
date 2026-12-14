@@ -98,14 +98,14 @@ namespace common2
 
         if (!options.wavFileSpeaker.empty())
         {
-            if (RiffInitWriteFile(options.wavFileSpeaker.c_str(), SPKR_SAMPLE_RATE, 1))
+            if (RiffInitWriteFile(options.wavFileSpeaker.c_str(), SPKR_SAMPLE_RATE, Spkr_GetNumChannels()))
             {
                 Spkr_OutputToRiff();
             }
         }
         else if (!options.wavFileMockingboard.empty())
         {
-            if (RiffInitWriteFile(options.wavFileMockingboard.c_str(), MockingboardCard::SAMPLE_RATE, 2))
+            if (RiffInitWriteFile(options.wavFileMockingboard.c_str(), MockingboardCard::SAMPLE_RATE, MockingboardCard::NUM_MB_CHANNELS))
             {
                 GetCardMgr().GetMockingboardCardMgr().OutputAYToRiff();
             }

@@ -6,6 +6,8 @@
 
 #include <unordered_set>
 #include <cmath>
+#include <algorithm>
+#include <cstdint>
 
 namespace
 {
@@ -23,8 +25,6 @@ namespace
         void advanceOneFrame(const size_t fps);
 
     private:
-        std::vector<int16_t> myMixerBuffer;
-
         void mixBuffer(const void *ptr, const size_t size);
     };
 
@@ -72,7 +72,7 @@ namespace
         Read(bytesToRead, &lpvAudioPtr1, &dwAudioBytes1, &lpvAudioPtr2, &dwAudioBytes2);
     }
 
-    void mixBuffer(LinuxSoundBuffer *generator, LPVOID lpvAudioPtr, DWORD dwAudioBytes, int16_t *ptr)
+    void mixBuffer(LinuxSoundBuffer *generator, LPVOID lpvAudioPtr, DWORD dwAudioBytes, int16_t *&ptr)
     {
         // mix the buffer
         const int16_t *data = static_cast<const int16_t *>(lpvAudioPtr);
@@ -86,12 +86,16 @@ namespace
         const double linVolume = logVolume > 0.99 ? 1.0 : -std::log(1.0 - logVolume) / std::log(100.0);
         const size_t rvolume = size_t(linVolume * 128);
 
-        // it is very uncommon 2 sources play at the same time
-        // so we can just add the samples
-
         for (size_t i = 0; i < samples; ++i)
         {
-            *ptr += (data[i] * rvolume) / 128;
+            const int32_t scaled = (static_cast<int32_t>(data[i]) * rvolume) / 128;
+
+            // it is very uncommon 2 sources play at the same time
+            // so we just clamp the samples
+            const int32_t mixed = static_cast<int32_t>(*ptr) + scaled;
+            const int32_t clamped = std::clamp<int32_t>(mixed, INT16_MIN, INT16_MAX);
+
+            *ptr = static_cast<int16_t>(clamped);
             ++ptr;
         }
     }
@@ -124,51 +128,46 @@ namespace ra2
 
         const size_t targetFrames = sampleRate / fps;
         const size_t bytesPerFrame = channels * sizeof(int16_t);
-        size_t framesToRead = targetFrames; // for the target sampleRate & channels
+        const size_t bytesToRead = targetFrames * bytesPerFrame;
+
+        buffer.assign(targetFrames * channels, 0); // silence
+        size_t maxFramesRead = 0;
 
         for (const auto &it : activeSoundGenerators)
         {
             const auto &generator = it;
-            if (generator->isRunning())
+            if (!generator->isRunning())
             {
-                if (generator->isSameFormat(sampleRate, channels))
-                {
-                    const size_t bytesAvailable = generator->GetBytesInBuffer();
-                    const size_t framesAvailable = bytesAvailable / bytesPerFrame;
-                    framesToRead = std::min(framesToRead, framesAvailable);
-                }
-                else
-                {
-                    // throw away the audio
-                    generator->advanceOneFrame(fps);
-                }
+                continue;
             }
+
+            if (!generator->isSameFormat(sampleRate, channels))
+            {
+                // throw away the audio
+                generator->advanceOneFrame(fps);
+                continue;
+            }
+
+            LPVOID lpvAudioPtr1 = nullptr;
+            LPVOID lpvAudioPtr2 = nullptr;
+            DWORD dwAudioBytes1 = 0;
+            DWORD dwAudioBytes2 = 0;
+
+            const size_t bytesRead =
+                generator->Read(bytesToRead, &lpvAudioPtr1, &dwAudioBytes1, &lpvAudioPtr2, &dwAudioBytes2);
+
+            const size_t framesRead = bytesRead / bytesPerFrame;
+
+            // we write to RA the highest number of frames we read up to targetFrames
+            // the lacking generators will mix less data
+            maxFramesRead = std::max(maxFramesRead, framesRead);
+
+            int16_t *ptr = buffer.data();
+            mixBuffer(generator, lpvAudioPtr1, dwAudioBytes1, ptr);
+            mixBuffer(generator, lpvAudioPtr2, dwAudioBytes2, ptr);
         }
 
-        buffer.clear();
-        buffer.resize(framesToRead * channels, 0);
-
-        // only generators with the target sampleRate and number of channels are mixed
-        const size_t bytesToRead = framesToRead * bytesPerFrame;
-
-        for (const auto &it : activeSoundGenerators)
-        {
-            const auto &generator = it;
-            if (generator->isRunning() && generator->isSameFormat(sampleRate, channels))
-            {
-                LPVOID lpvAudioPtr1, lpvAudioPtr2;
-                DWORD dwAudioBytes1, dwAudioBytes2;
-                const size_t bytesRead =
-                    generator->Read(bytesToRead, &lpvAudioPtr1, &dwAudioBytes1, &lpvAudioPtr2, &dwAudioBytes2);
-                _ASSERT(bytesRead == bytesToRead);
-
-                int16_t *ptr = buffer.data();
-
-                mixBuffer(generator, lpvAudioPtr1, dwAudioBytes1, ptr);
-                mixBuffer(generator, lpvAudioPtr2, dwAudioBytes2, ptr);
-            }
-        }
-        ra2::audio_batch_cb(buffer.data(), framesToRead);
+        ra2::audio_batch_cb(buffer.data(), targetFrames);
     }
 
     void bufferStatusCallback(bool active, unsigned occupancy, bool underrun_likely)
