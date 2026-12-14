@@ -11,6 +11,7 @@ set(SOURCE_FILES
   retroframe.cpp
   diskcontrol.cpp
   serialisation.cpp
+  vfscopy.cpp
   input/rkeyboard.cpp
   input/joypadbase.cpp
   input/joypad.cpp
@@ -29,6 +30,7 @@ set(HEADER_FILES
   retroframe.h
   diskcontrol.h
   serialisation.h
+  vfscopy.h
   input/rkeyboard.h
   input/joypadbase.h
   input/joypad.h

@@ -2,6 +2,7 @@
 #include "frontends/libretro/diskcontrol.h"
 #include "frontends/libretro/environment.h"
 #include "frontends/libretro/retroregistry.h"
+#include "frontends/libretro/vfscopy.h"
 
 #include "Core.h"
 #include "CardManager.h"
@@ -42,7 +43,9 @@ namespace
         std::error_code error;
         if (!std::filesystem::exists(copy, error))
         {
-            if (!std::filesystem::copy_file(original, copy, error))
+            // one only the frontend can open is copied through its VFS
+            if (ra2::isFrontendPath(path) ? !ra2::copyFromFrontend(path, copy.string())
+                                          : !std::filesystem::copy_file(original, copy, error))
             {
                 return false;
             }
@@ -146,9 +149,11 @@ namespace ra2
 
     bool DiskControl::insertPlaylist(const std::string &path)
     {
+        // its images are found next to the playlist itself, also when it is read from a copy
         const std::filesystem::path playlistPath(path);
-        std::ifstream playlist(playlistPath);
-        if (!playlist)
+        const std::string playlistCopy = ra2::localCopy(path);
+        std::ifstream playlist(playlistCopy);
+        if (playlistCopy.empty() || !playlist)
         {
             return false;
         }
@@ -276,6 +281,15 @@ namespace ra2
             {
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
+            // a read-only disk only the frontend can open is used from a working copy
+            if (diskPath == path)
+            {
+                diskPath = ra2::localCopy(path);
+                if (diskPath.empty())
+                {
+                    return false;
+                }
+            }
 
             const ImageError_e error = disk2Card->InsertDisk(drive, diskPath, diskWriteProtected, createIfNecessary);
             const bool result = (error == eIMAGE_ERROR_NONE);
@@ -306,10 +320,24 @@ namespace ra2
 
         if (harddiskCard)
         {
-            const bool ok = harddiskCard->Insert(HARDDISK_1, path);
+            // one only the frontend can open is used from a copy in the save folder, which
+            // keeps what is written to it
+            std::string diskPath = path;
+            bool created = false;
+            if (ra2::isFrontendPath(path) && !copyToSaveFolder(path, diskPath, created))
+            {
+                return false;
+            }
+
+            const bool ok = harddiskCard->Insert(HARDDISK_1, diskPath);
             if (ok)
             {
-                storeCurrentDiskFolder(path);
+                storeCurrentDiskFolder(diskPath);
+            }
+            else if (created)
+            {
+                std::error_code removeError;
+                std::filesystem::remove(diskPath, removeError);
             }
             return ok;
         }
