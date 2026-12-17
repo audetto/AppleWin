@@ -18,8 +18,6 @@
 
 #include "libretro.h"
 
-#define APPLEWIN_RETRO_CONF "/tmp/applewin.retro.yaml"
-
 namespace
 {
 
@@ -35,12 +33,12 @@ namespace
         return std::filesystem::path();
     }
 
-    void saveRegistryToINI(const common2::PTreeRegistry &registry)
+    void saveRegistryToINI(const common2::PTreeRegistry &registry, const std::filesystem::path &path)
     {
         try
         {
-            registry.saveToYamlFile(APPLEWIN_RETRO_CONF);
-            ra2::display_message("Configuration saved to: " APPLEWIN_RETRO_CONF);
+            registry.saveToYamlFile(path.string());
+            ra2::display_message("Configuration saved to: " + path.string());
         }
         catch (const std::exception &e)
         {
@@ -61,10 +59,14 @@ namespace ra2
         , myVfsCopier(mySaveFolder)
         , myDiskControl(myVfsCopier, mySaveFolder)
     {
-        myLoggerContext = std::make_unique<LoggerContext>(true);
+        // the emulator's own log stays off: the frontend's log is where users look
+        myLoggerContext = std::make_unique<LoggerContext>(false);
         myRegistry = createRetroRegistry();
         myRegistryContext = std::make_unique<RegistryContext>(myRegistry);
 
+        // the disc menu always starts on drive 1: the frontend checks the disc it reports
+        // against the playlist's first one, and drive 2 may hold a MultiDrive disk
+        resetDiskControlDrive();
         applyVariables();
 
         // this is only ever applied once!
@@ -214,8 +216,15 @@ namespace ra2
             }
             case RETROK_HOME:
             {
-                // save the registry to a file
-                saveRegistryToINI(*myRegistry);
+                // save the registry to a file in the save folder
+                if (mySaveFolder.empty())
+                {
+                    ra2::log_cb(RETRO_LOG_WARN, "No save folder for the configuration\n");
+                }
+                else
+                {
+                    saveRegistryToINI(*myRegistry, mySaveFolder / "applewin.retro.yaml");
+                }
                 break;
             }
             case RETROK_LALT:
@@ -278,14 +287,14 @@ namespace ra2
     bool Game::loadSnapshot(const std::string &path)
     {
         // a snapshot only the frontend can open is used from a working copy
-        const std::string snapshotPath = myVfsCopier.localCopy(path);
+        const std::filesystem::path snapshotPath = myVfsCopier.localCopy(path);
         if (snapshotPath.empty())
         {
             return false;
         }
 
         const common2::RestoreCurrentDirectory restoreChDir;
-        common2::setSnapshotFilename(snapshotPath);
+        common2::setSnapshotFilename(snapshotPath.string());
         myFrame->LoadSnapshot();
         return true;
     }
@@ -293,6 +302,11 @@ namespace ra2
     DiskControl &Game::getDiskControl()
     {
         return myDiskControl;
+    }
+
+    const std::filesystem::path &Game::getSaveFolder() const
+    {
+        return mySaveFolder;
     }
 
     void Game::start()

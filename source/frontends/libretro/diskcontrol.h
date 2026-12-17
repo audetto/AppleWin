@@ -53,6 +53,7 @@ namespace ra2
         bool getImageLabel(unsigned index, char *label, size_t len) const;
 
         static void setInitialPath(unsigned index, const char *path);
+        static void clearInitialPath();
 
         void serialise(Buffer<char> &buffer) const;
         void deserialise(Buffer<char const> &buffer);
@@ -74,11 +75,11 @@ namespace ra2
 
         Drive_e activeDrive() const;
         bool setEjectedStateForDrive(const Drive_e drive, bool state);
-        bool copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created);
+        bool copyToSaveFolder(const std::string &path, std::filesystem::path &copyPath, bool &created);
         bool insertFloppyDisk(
             const Drive_e drive, const std::string &path, const bool writeProtected, bool const createIfNecessary);
         bool insertHardDisk(const std::string &path);
-        void storeCurrentDiskFolder(const std::string &path);
+        void storeCurrentDiskFolder(const std::filesystem::path &path);
 
         // these are here because they are set before we have create a game context
         static unsigned ourInitialIndex;

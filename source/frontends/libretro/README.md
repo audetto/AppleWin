@@ -38,7 +38,7 @@ The speed of the mouse pointer can be tuned with an option.
 ## Keyboard
 
 * ``END``: equivalent to ``F2`` to reset the machine
-* ``HOME``: save configuration to `/tmp/applewin.retro.conf`
+* ``HOME``: save the configuration as ``applewin.retro.yaml`` in the frontend's save directory
 
 In order to have a better experience with the keyboard, one should probably enable *Game Focus Mode* (normally Scroll-Lock) to disable hotkeys. Even better set *Auto Enable 'Game Focus' Mode* to *Detect*.
 
@@ -112,7 +112,7 @@ Save disks (`#SAVEDISK:`) are never auto-inserted into DRIVE_2.
 
 | Option | Values | Description |
 | ------ | ------ | ----------- |
-| Disk Control Drive | Drive 1, 2 | Active drive for the Disk Control Interface. |
+| Disk Control Drive | Drive 1, 2 | Active drive for the Disk Control Interface. It is set back to Drive 1 each time content is loaded. |
 | Playlist Start Disk | First, Previous | Whether to start from disk 1 or resume from the previously used disk |
 | Floppy MultiDrive | Disabled, Enabled | Auto-insert second disk into DRIVE_2 for all playlists |
 | Write-protect Game Disks | Enabled, Disabled | When disabled, a game can save to its own disks: each disk is copied to the save folder and written there, and the original image is left unchanged |

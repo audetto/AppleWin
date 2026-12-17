@@ -30,6 +30,8 @@ namespace ra2
 
         bool loadSnapshot(const std::string &path);
 
+        const std::filesystem::path &getSaveFolder() const;
+
         void start();
         void restart();
 

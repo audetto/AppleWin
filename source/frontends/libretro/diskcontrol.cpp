@@ -37,13 +37,13 @@ namespace
         return std::equal(prefix.begin(), prefix.end(), value.begin());
     }
 
-    void getLabelAndPath(const std::string &line, std::filesystem::path &path, std::string &label)
+    void getLabelAndPath(const std::string &line, std::string &path, std::string &label)
     {
         const size_t pos = line.find('|');
         if (pos == std::string::npos)
         {
             path = line;
-            label = path.stem().string();
+            label = ra2::stemOf(path);
         }
         else
         {
@@ -82,7 +82,7 @@ namespace ra2
 
     // A game disk that may be written is used from a copy in the save folder, so
     // the original keeps the checksum RetroAchievements identifies the game by
-    bool DiskControl::copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created)
+    bool DiskControl::copyToSaveFolder(const std::string &path, std::filesystem::path &copyPath, bool &created)
     {
         created = false;
         if (mySaveFolder.empty())
@@ -91,8 +91,9 @@ namespace ra2
             return false;
         }
 
-        const std::filesystem::path original(path);
-        const std::filesystem::path copy = mySaveFolder / original.filename();
+        // the copy is named after the source, distinct per source and stable across
+        // sessions, so an existing copy is reused rather than remade
+        const std::filesystem::path copy = mySaveFolder / uniqueCopyName(path);
         std::error_code error;
         if (!std::filesystem::exists(copy, error))
         {
@@ -105,7 +106,7 @@ namespace ra2
             created = true;
         }
 
-        copyPath = copy.string();
+        copyPath = copy;
         return true;
     }
 
@@ -119,12 +120,11 @@ namespace ra2
         return ra2::getDiskControlDrive();
     }
 
-    void DiskControl::storeCurrentDiskFolder(const std::string &path)
+    void DiskControl::storeCurrentDiskFolder(const std::filesystem::path &path)
     {
         // a bit of a workaround to a save state issue, where the disk folder is lost
         // this will only support 1 disk
-        const std::filesystem::path filePath(path);
-        myCurrentDiskFolder = filePath.parent_path().string();
+        myCurrentDiskFolder = path.parent_path().string();
     }
 
     bool DiskControl::insertDisk(const Drive_e drive, const std::string &path)
@@ -137,8 +137,7 @@ namespace ra2
             myIndex[drive] = 0;
             myImages.clear();
 
-            const std::filesystem::path filePath(path);
-            myImages.push_back({filePath.string(), filePath.stem().string(), writeProtected, createIfNecessary});
+            myImages.push_back({path, stemOf(path), writeProtected, createIfNecessary});
             myEjected[drive] = false;
             return true;
         }
@@ -149,8 +148,7 @@ namespace ra2
     bool DiskControl::insertPlaylist(const std::string &path)
     {
         // its images are found next to the playlist itself, also when it is read from a copy
-        const std::filesystem::path playlistPath(path);
-        const std::string playlistCopy = myVfsCopier.localCopy(path);
+        const std::filesystem::path playlistCopy = myVfsCopier.localCopy(path);
         std::ifstream playlist(playlistCopy);
         if (playlistCopy.empty() || !playlist)
         {
@@ -158,8 +156,9 @@ namespace ra2
         }
 
         myImages.clear();
-        const std::filesystem::path parent = playlistPath.parent_path();
-        const std::string playlistStem = playlistPath.stem().string();
+        // string based, so a scheme:// playlist resolves its images as well
+        const std::string parent = parentOf(path);
+        const std::string playlistStem = stemOf(path);
 
         std::string line;
         std::string pendingLabel;
@@ -169,6 +168,12 @@ namespace ra2
             if (startsWith(line, M3U_SAVEDISK))
             {
                 pendingLabel.clear();
+                if (mySaveFolder.empty())
+                {
+                    // no place to create it: the playlist is still usable without it
+                    ra2::log_cb(RETRO_LOG_WARN, "No save folder: save disk entry skipped (%s)\n", path.c_str());
+                    continue;
+                }
                 const size_t index = myImages.size() + 1;
                 const std::string filename = StrFormat("%s.save%" SIZE_T_FMT ".dsk", playlistStem.c_str(), index);
 
@@ -204,7 +209,7 @@ namespace ra2
             }
             else if (!startsWith(line, M3U_COMMENT))
             {
-                std::filesystem::path imagePath;
+                std::string imagePath;
                 std::string label;
                 getLabelAndPath(line, imagePath, label);
 
@@ -215,11 +220,13 @@ namespace ra2
                     pendingLabel.clear();
                 }
 
-                if (imagePath.is_relative())
+                // a scheme:// entry is absolute as it is; a relative one sits next to the
+                // playlist, whose folder a scheme playlist also names
+                if (!isFrontendPath(imagePath) && !std::filesystem::path(imagePath).is_absolute())
                 {
-                    imagePath = parent / imagePath;
+                    imagePath = parent + "/" + imagePath;
                 }
-                myImages.push_back({imagePath.string(), label, gameDiskWriteProtection(), IMAGE_DONT_CREATE, false});
+                myImages.push_back({imagePath, label, gameDiskWriteProtection(), IMAGE_DONT_CREATE, false});
             }
         }
 
@@ -271,26 +278,36 @@ namespace ra2
 
         if (disk2Card)
         {
-            std::string diskPath = path;
             bool diskWriteProtected = writeProtected;
             bool created = false;
+            // local from here on: the save folder's copy, or the working copy below
+            std::filesystem::path diskPath;
+
             // save disks are created in the save folder already
             if (!writeProtected && !createIfNecessary && !copyToSaveFolder(path, diskPath, created))
             {
                 ra2::log_cb(RETRO_LOG_WARN, "No writable copy of %s: inserted write-protected\n", path.c_str());
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
-            // a read-only disk only the frontend can open is used from a working copy
-            diskPath = myVfsCopier.localCopy(diskPath);
+
+            // a read-only disk only the frontend can open is used from a working copy;
+            // a local one goes through as it is
             if (diskPath.empty())
             {
-                return false;
+                diskPath = myVfsCopier.localCopy(path);
+                if (diskPath.empty())
+                {
+                    return false;
+                }
             }
 
-            const ImageError_e error = disk2Card->InsertDisk(drive, diskPath, diskWriteProtected, createIfNecessary);
+            const ImageError_e error =
+                disk2Card->InsertDisk(drive, diskPath.string(), diskWriteProtected, createIfNecessary);
             const bool result = (error == eIMAGE_ERROR_NONE);
 
-            ra2::log_cb(RETRO_LOG_INFO, "Insert into drive %d: %s -> %d\n", drive + 1, diskPath.c_str(), result);
+            ra2::log_cb(
+                RETRO_LOG_INFO, "Insert into drive %d: %s -> %s\n", drive + 1, diskPath.string().c_str(),
+                result ? "true" : "false");
 
             if (result)
             {
@@ -317,18 +334,20 @@ namespace ra2
         if (harddiskCard)
         {
             // one only the frontend can open is used from a copy in the save folder, which
-            // keeps what is written to it
-            std::string diskPath = path;
+            // keeps what is written to it; a local one is inserted as it is
+            std::filesystem::path diskPath;
             bool created = false;
             if (ra2::isFrontendPath(path) && !copyToSaveFolder(path, diskPath, created))
             {
                 return false;
             }
 
-            const bool ok = harddiskCard->Insert(HARDDISK_1, diskPath);
+            const std::string diskPathString = diskPath.empty() ? path : diskPath.string();
+            const bool ok = harddiskCard->Insert(HARDDISK_1, diskPathString);
             if (ok)
             {
-                storeCurrentDiskFolder(diskPath);
+                // a local original has no copy: its own path is the local one to remember
+                storeCurrentDiskFolder(diskPath.empty() ? std::filesystem::path(path) : diskPath);
             }
             else if (created)
             {
@@ -424,10 +443,8 @@ namespace ra2
         const Drive_e drive = activeDrive();
         if (myEjected[drive] && myIndex[drive] < myImages.size())
         {
-            const std::filesystem::path filePath(path);
-
-            myImages[index].path = filePath.string();
-            myImages[index].label = filePath.stem().string();
+            myImages[index].path = path;
+            myImages[index].label = stemOf(path);
             myImages[index].writeProtected = gameDiskWriteProtection();
             myImages[index].createIfNecessary = IMAGE_DONT_CREATE;
             return true;
@@ -557,6 +574,17 @@ namespace ra2
             ourInitialIndex = index;
             ourInitialPath = path;
         }
+        else
+        {
+            // no initial image: a previous content's must not leak into this one
+            clearInitialPath();
+        }
+    }
+
+    void DiskControl::clearInitialPath()
+    {
+        ourInitialIndex = 0;
+        ourInitialPath.clear();
     }
 
 } // namespace ra2

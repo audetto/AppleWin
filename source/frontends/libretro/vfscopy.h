@@ -11,6 +11,15 @@ namespace ra2
     // a "scheme://" path, whatever transport reading it needs
     bool isFrontendPath(const std::string &path);
 
+    // a copy's file name, made after the source's: distinct even for sources sharing
+    // their name, and stable, so a copy is reused rather than remade
+    std::string uniqueCopyName(const std::string &source);
+
+    // std::filesystem sees a scheme:// path as a relative one, so paths that may still
+    // be frontend paths are handled as strings; these split either form
+    std::string parentOf(const std::string &path); // up to the last '/'
+    std::string stemOf(const std::string &path);   // the file name without its extension
+
     // Content on paths only the frontend can open (smb://, saf://, file://) is
     // brought onto the local file system, so the emulator keeps opening local files
     // only. One instance per Game, which owns it for as long as the copies are used:
@@ -33,8 +42,8 @@ namespace ra2
         bool copyToLocal(const std::string &source, const std::filesystem::path &dest) const;
 
         // path itself if local, else a read-only working copy in a temporary folder
-        // ("" if it cannot be made)
-        std::string localCopy(const std::string &path) const;
+        // (empty if it cannot be made)
+        std::filesystem::path localCopy(const std::string &path) const;
 
     private:
         // the folder to put the temporary copies in when the system has none

@@ -3,6 +3,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -59,6 +60,28 @@ namespace
         return ok;
     }
 
+    std::string fileNameOf(const std::string &path)
+    {
+        const size_t pos = path.find_last_of('/');
+        return (pos == std::string::npos) ? path : path.substr(pos + 1);
+    }
+
+    // a file name split into its stem and its extension, '.' included
+    void splitFileName(const std::string &name, std::string &stem, std::string &extension)
+    {
+        const size_t pos = name.find_last_of('.');
+        if (pos == std::string::npos || pos == 0)
+        {
+            stem = name;
+            extension.clear();
+        }
+        else
+        {
+            stem = name.substr(0, pos);
+            extension = name.substr(pos);
+        }
+    }
+
 } // namespace
 
 namespace ra2
@@ -78,6 +101,40 @@ namespace ra2
             ++i;
         }
         return path.compare(i, 3, "://") == 0;
+    }
+
+    std::string uniqueCopyName(const std::string &source)
+    {
+        // FNV-1a of the whole source path: different folders holding the same file name
+        // must not end up on the same copy
+        uint64_t hash = 1469598103934665603ull;
+        for (const char c : source)
+        {
+            hash ^= static_cast<unsigned char>(c);
+            hash *= 1099511628211ull;
+        }
+        char hashString[9];
+        snprintf(hashString, sizeof(hashString), "%08llx", static_cast<unsigned long long>(hash >> 32));
+
+        // string decomposition: a scheme:// source is not a std::filesystem path
+        std::string stem;
+        std::string extension;
+        splitFileName(fileNameOf(source), stem, extension);
+        return stem + "-" + hashString + extension;
+    }
+
+    std::string parentOf(const std::string &path)
+    {
+        const size_t pos = path.find_last_of('/');
+        return (pos == std::string::npos) ? std::string() : path.substr(0, pos);
+    }
+
+    std::string stemOf(const std::string &path)
+    {
+        std::string stem;
+        std::string extension;
+        splitFileName(fileNameOf(path), stem, extension);
+        return stem;
     }
 
     VfsCopier::VfsCopier(const std::filesystem::path &fallbackFolder)
@@ -150,23 +207,24 @@ namespace ra2
         return true;
     }
 
-    std::string VfsCopier::localCopy(const std::string &path) const
+    std::filesystem::path VfsCopier::localCopy(const std::string &path) const
     {
         if (!isFrontendPath(path))
         {
-            return path;
+            return std::filesystem::path(path);
         }
 
         const std::filesystem::path &folder = copyFolder();
         if (folder.empty())
         {
             log_cb(RETRO_LOG_ERROR, "No folder for a working copy of %s\n", path.c_str());
-            return std::string();
+            return std::filesystem::path();
         }
 
-        // keeps the name (and with it the extension the emulator tells the format by)
-        const std::filesystem::path copy = folder / std::filesystem::path(path).filename();
-        return copyToLocal(path, copy) ? copy.string() : std::string();
+        // keeps stem and extension (the emulator tells the format by the latter); the
+        // source's hash keeps different sources' copies apart
+        const std::filesystem::path copy = folder / uniqueCopyName(path);
+        return copyToLocal(path, copy) ? copy : std::filesystem::path();
     }
 
 } // namespace ra2

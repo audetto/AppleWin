@@ -346,7 +346,7 @@ bool retro_load_game(const retro_game_info *info)
             {
                 ok = game->getDiskControl().insertDisk(DRIVE_1, gamePath);
             }
-            ra2::log_cb(RETRO_LOG_INFO, "Game path: %s -> %d\n", info->path, ok);
+            ra2::log_cb(RETRO_LOG_INFO, "Game path: %s -> %s\n", info->path, ok ? "true" : "false");
         }
 
         if (ok)
@@ -388,6 +388,9 @@ bool retro_load_game(const retro_game_info *info)
 void retro_unload_game(void)
 {
     ourGame.reset();
+    // the frontend sets the initial image before each load: this content's must not
+    // steer the next one's start disk
+    ra2::DiskControl::clearInitialPath();
     ra2::log_cb(RETRO_LOG_INFO, "RA2: %s\n", __FUNCTION__);
 }
 
@@ -416,7 +419,7 @@ size_t retro_serialize_size(void)
 {
     try
     {
-        const size_t size = ra2::RetroSerialisation::getSize();
+        const size_t size = ra2::RetroSerialisation::getSize(ourGame->getSaveFolder());
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s - size = %" SIZE_T_FMT "\n", __FUNCTION__, size);
         return size;
     }
@@ -431,7 +434,7 @@ bool retro_serialize(void *data, size_t size)
 {
     try
     {
-        ra2::RetroSerialisation::serialise(data, size, ourGame->getDiskControl());
+        ra2::RetroSerialisation::serialise(data, size, ourGame->getSaveFolder(), ourGame->getDiskControl());
         return true;
     }
     catch (const std::exception &e)
@@ -447,7 +450,7 @@ bool retro_unserialize(const void *data, size_t size)
 
     try
     {
-        ra2::RetroSerialisation::deserialise(data, size, ourGame->getDiskControl());
+        ra2::RetroSerialisation::deserialise(data, size, ourGame->getSaveFolder(), ourGame->getDiskControl());
         return true;
     }
     catch (const std::exception &e)
