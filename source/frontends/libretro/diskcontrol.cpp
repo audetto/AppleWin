@@ -28,34 +28,6 @@ namespace
         return ra2::getFloppyWriteProtect() ? IMAGE_FORCE_WRITE_PROTECTED : IMAGE_USE_FILES_WRITE_PROTECT_STATUS;
     }
 
-    // A game disk that may be written is used from a copy in the save folder, so
-    // the original keeps the checksum RetroAchievements identifies the game by
-    bool copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created)
-    {
-        created = false;
-        if (ra2::save_directory.empty())
-        {
-            return false;
-        }
-
-        const std::filesystem::path original(path);
-        const std::filesystem::path copy = std::filesystem::path(ra2::save_directory) / original.filename();
-        std::error_code error;
-        if (!std::filesystem::exists(copy, error))
-        {
-            if (!ra2::copyToLocal(path, copy))
-            {
-                return false;
-            }
-            std::filesystem::permissions(
-                copy, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, error);
-            created = true;
-        }
-
-        copyPath = copy.string();
-        return true;
-    }
-
     bool startsWith(const std::string &value, const std::string &prefix)
     {
         if (prefix.size() > value.size())
@@ -102,10 +74,39 @@ namespace
 namespace ra2
 {
 
-    DiskControl::DiskControl()
-        : myEjected{true, true}
+    DiskControl::DiskControl(const VfsCopier &copies)
+        : myVfsCopier(copies)
+        , myEjected{true, true}
         , myIndex{0, 0}
     {
+    }
+
+    // A game disk that may be written is used from a copy in the save folder, so
+    // the original keeps the checksum RetroAchievements identifies the game by
+    bool DiskControl::copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created)
+    {
+        created = false;
+        if (ra2::save_directory.empty())
+        {
+            return false;
+        }
+
+        const std::filesystem::path original(path);
+        const std::filesystem::path copy = std::filesystem::path(ra2::save_directory) / original.filename();
+        std::error_code error;
+        if (!std::filesystem::exists(copy, error))
+        {
+            if (!myVfsCopier.copyToLocal(path, copy))
+            {
+                return false;
+            }
+            std::filesystem::permissions(
+                copy, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, error);
+            created = true;
+        }
+
+        copyPath = copy.string();
+        return true;
     }
 
     const std::string &DiskControl::getCurrentDiskFolder() const
@@ -149,7 +150,7 @@ namespace ra2
     {
         // its images are found next to the playlist itself, also when it is read from a copy
         const std::filesystem::path playlistPath(path);
-        const std::string playlistCopy = ra2::localCopy(path);
+        const std::string playlistCopy = myVfsCopier.localCopy(path);
         std::ifstream playlist(playlistCopy);
         if (playlistCopy.empty() || !playlist)
         {
@@ -280,7 +281,7 @@ namespace ra2
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
             // a read-only disk only the frontend can open is used from a working copy
-            diskPath = ra2::localCopy(diskPath);
+            diskPath = myVfsCopier.localCopy(diskPath);
             if (diskPath.empty())
             {
                 return false;

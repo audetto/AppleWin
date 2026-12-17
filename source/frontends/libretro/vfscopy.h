@@ -8,21 +8,40 @@
 namespace ra2
 {
 
-    // Paths only the frontend can open (smb://, saf://, file://): the core reads such a file
-    // into a local one through copyToLocal(), so the emulator keeps opening local files only.
-    void initVfs(retro_environment_t cb);
-
     // a "scheme://" path, whatever transport reading it needs
     bool isFrontendPath(const std::string &path);
 
-    // source's content into dest, created or replaced; source may be a plain path, a
-    // file:// URL, or a frontend-scheme path read through the frontend's VFS; a partial
-    // dest is removed again on failure
-    bool copyToLocal(const std::string &source, const std::filesystem::path &dest);
+    // Content on paths only the frontend can open (smb://, saf://, file://) is
+    // brought onto the local file system, so the emulator keeps opening local files
+    // only. One instance per Game, which owns it for as long as the copies are used:
+    // its destructor removes the temporary working copies, while the copies in the
+    // save folder stay (they hold what has been written to them).
+    class VfsCopier
+    {
+    public:
+        VfsCopier();
+        ~VfsCopier();
 
-    // path itself if local, else a read-only working copy in a temporary folder ("" if it
-    // cannot be made); the copies go with removeLocalCopies()
-    std::string localCopy(const std::string &path);
-    void removeLocalCopies();
+        VfsCopier(const VfsCopier &) = delete;
+        VfsCopier &operator=(const VfsCopier &) = delete;
+
+        // source's content into dest, created or replaced; source may be a plain
+        // path, a file:// URL, or a frontend-scheme path read through the frontend's
+        // VFS; a partial dest is removed again on failure
+        bool copyToLocal(const std::string &source, const std::filesystem::path &dest) const;
+
+        // path itself if local, else a read-only working copy in a temporary folder
+        // ("" if it cannot be made)
+        std::string localCopy(const std::string &path) const;
+
+    private:
+        // set by the constructor when the frontend provides one
+        const retro_vfs_interface *myVfs = nullptr;
+
+        // the temporary folder, once the first working copy is made
+        mutable std::filesystem::path myCopyFolder;
+
+        std::filesystem::path copyFolder() const;
+    };
 
 } // namespace ra2

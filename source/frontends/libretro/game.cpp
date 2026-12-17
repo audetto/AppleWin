@@ -47,6 +47,7 @@ namespace ra2
         : myInputRemapper(supportsInputBitmasks)
         , myKeyboardType(KeyboardType::ASCII)
         , myMouseSpeed(1.0)
+        , myDiskControl(myVfsCopier)
     {
         myLoggerContext = std::make_unique<LoggerContext>(true);
         myRegistry = createRetroRegistry();
@@ -264,8 +265,15 @@ namespace ra2
 
     bool Game::loadSnapshot(const std::string &path)
     {
+        // a snapshot only the frontend can open is used from a working copy
+        const std::string snapshotPath = myVfsCopier.localCopy(path);
+        if (snapshotPath.empty())
+        {
+            return false;
+        }
+
         const common2::RestoreCurrentDirectory restoreChDir;
-        common2::setSnapshotFilename(path);
+        common2::setSnapshotFilename(snapshotPath);
         myFrame->LoadSnapshot();
         return true;
     }

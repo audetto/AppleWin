@@ -6,6 +6,7 @@
 #include "frontends/libretro/diskcontrol.h"
 #include "frontends/libretro/input/rkeyboard.h"
 #include "frontends/libretro/input/inputremapper.h"
+#include "frontends/libretro/vfscopy.h"
 
 #include <memory>
 #include <string>
@@ -70,6 +71,9 @@ namespace ra2
         common2::ControllerDoublePress myControllerReset;
 
         InputRemapper myInputRemapper;
+
+        // the local copies the content is used through; it outlives myDiskControl
+        VfsCopier myVfsCopier;
 
         DiskControl myDiskControl;
 

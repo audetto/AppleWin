@@ -1,6 +1,7 @@
 #pragma once
 
 #include "frontends/libretro/buffer.h"
+#include "frontends/libretro/vfscopy.h"
 
 #include "Disk.h"
 
@@ -28,7 +29,7 @@ namespace ra2
     class DiskControl
     {
     public:
-        DiskControl();
+        explicit DiskControl(const VfsCopier &copies);
 
         const std::string &getCurrentDiskFolder() const;
         bool getEjectedState() const;
@@ -56,6 +57,9 @@ namespace ra2
         void deserialise(Buffer<char const> &buffer);
 
     private:
+        // makes content on paths only the frontend can open locally usable; owned by the Game
+        const VfsCopier &myVfsCopier;
+
         std::vector<DiskInfo> myImages;
 
         // per-drive state for multi-drive support
@@ -66,6 +70,7 @@ namespace ra2
 
         Drive_e activeDrive() const;
         bool setEjectedStateForDrive(const Drive_e drive, bool state);
+        bool copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created);
         bool insertFloppyDisk(
             const Drive_e drive, const std::string &path, const bool writeProtected, bool const createIfNecessary);
         bool insertHardDisk(const std::string &path);
