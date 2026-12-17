@@ -19,7 +19,9 @@ namespace ra2
     class VfsCopier
     {
     public:
-        VfsCopier();
+        // fallbackFolder is used for the temporary copies when the system has none
+        // (Android has no temporary folder by default)
+        VfsCopier(const std::filesystem::path &fallbackFolder);
         ~VfsCopier();
 
         VfsCopier(const VfsCopier &) = delete;
@@ -35,13 +37,16 @@ namespace ra2
         std::string localCopy(const std::string &path) const;
 
     private:
+        // the folder to put the temporary copies in when the system has none
+        const std::filesystem::path myFallbackFolder;
+
         // set by the constructor when the frontend provides one
         const retro_vfs_interface *myVfs = nullptr;
 
         // the temporary folder, once the first working copy is made
         mutable std::filesystem::path myCopyFolder;
 
-        std::filesystem::path copyFolder() const;
+        const std::filesystem::path &copyFolder() const;
     };
 
 } // namespace ra2

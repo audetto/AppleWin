@@ -74,10 +74,9 @@ namespace
 namespace ra2
 {
 
-    DiskControl::DiskControl(const VfsCopier &copies)
+    DiskControl::DiskControl(const VfsCopier &copies, const std::filesystem::path &saveFolder)
         : myVfsCopier(copies)
-        , myEjected{true, true}
-        , myIndex{0, 0}
+        , mySaveFolder(saveFolder)
     {
     }
 
@@ -86,13 +85,14 @@ namespace ra2
     bool DiskControl::copyToSaveFolder(const std::string &path, std::string &copyPath, bool &created)
     {
         created = false;
-        if (ra2::save_directory.empty())
+        if (mySaveFolder.empty())
         {
+            ra2::log_cb(RETRO_LOG_ERROR, "No save folder for a writable copy of %s\n", path.c_str());
             return false;
         }
 
         const std::filesystem::path original(path);
-        const std::filesystem::path copy = std::filesystem::path(ra2::save_directory) / original.filename();
+        const std::filesystem::path copy = mySaveFolder / original.filename();
         std::error_code error;
         if (!std::filesystem::exists(copy, error))
         {
@@ -159,7 +159,6 @@ namespace ra2
 
         myImages.clear();
         const std::filesystem::path parent = playlistPath.parent_path();
-        const std::filesystem::path savePath(ra2::save_directory);
         const std::string playlistStem = playlistPath.stem().string();
 
         std::string line;
@@ -184,7 +183,7 @@ namespace ra2
                 // Always prefix with "Save Disk"
                 const std::string label = SAVEDISK_LABEL + labelSuffix;
 
-                const std::filesystem::path imagePath = savePath / filename;
+                const std::filesystem::path imagePath = mySaveFolder / filename;
 
                 // TODO: this disk is NOT formatted
                 myImages.push_back(
@@ -278,6 +277,7 @@ namespace ra2
             // save disks are created in the save folder already
             if (!writeProtected && !createIfNecessary && !copyToSaveFolder(path, diskPath, created))
             {
+                ra2::log_cb(RETRO_LOG_WARN, "No writable copy of %s: inserted write-protected\n", path.c_str());
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
             // a read-only disk only the frontend can open is used from a working copy

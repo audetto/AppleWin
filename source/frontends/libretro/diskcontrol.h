@@ -5,6 +5,7 @@
 
 #include "Disk.h"
 
+#include <filesystem>
 #include <vector>
 #include <string>
 
@@ -29,7 +30,7 @@ namespace ra2
     class DiskControl
     {
     public:
-        explicit DiskControl(const VfsCopier &copies);
+        explicit DiskControl(const VfsCopier &copies, const std::filesystem::path &saveFolder);
 
         const std::string &getCurrentDiskFolder() const;
         bool getEjectedState() const;
@@ -60,11 +61,14 @@ namespace ra2
         // makes content on paths only the frontend can open locally usable; owned by the Game
         const VfsCopier &myVfsCopier;
 
+        // where the copies of writable disks and the save disks live
+        const std::filesystem::path mySaveFolder;
+
         std::vector<DiskInfo> myImages;
 
         // per-drive state for multi-drive support
-        bool myEjected[NUM_DRIVES];
-        size_t myIndex[NUM_DRIVES];
+        bool myEjected[NUM_DRIVES] = {true, true};
+        size_t myIndex[NUM_DRIVES] = {0, 0};
 
         std::string myCurrentDiskFolder;
 

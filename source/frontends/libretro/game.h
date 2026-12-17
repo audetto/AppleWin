@@ -1,13 +1,13 @@
 #pragma once
 
 #include "linux/context.h"
-#include "frontends/common2/controllerdoublepress.h"
 #include "frontends/libretro/environment.h"
 #include "frontends/libretro/diskcontrol.h"
 #include "frontends/libretro/input/rkeyboard.h"
 #include "frontends/libretro/input/inputremapper.h"
 #include "frontends/libretro/vfscopy.h"
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -58,17 +58,18 @@ namespace ra2
         static constexpr retro_usec_t ourFrameTime = 1000000 / FPS;
 
     private:
-        KeyboardType myKeyboardType;
-        double myMouseSpeed;
+        // where the frontend saves content: writable disk copies and save disks live
+        // there, and it is the copier's fallback when there is no temporary folder
+        const std::filesystem::path mySaveFolder;
+
+        KeyboardType myKeyboardType = KeyboardType::ASCII;
+        double myMouseSpeed = 1.0;
 
         // keep them in this order!
         std::unique_ptr<LoggerContext> myLoggerContext;
         std::shared_ptr<common2::PTreeRegistry> myRegistry;
         std::unique_ptr<RegistryContext> myRegistryContext;
         std::shared_ptr<RetroFrame> myFrame;
-
-        common2::ControllerDoublePress myControllerQuit;
-        common2::ControllerDoublePress myControllerReset;
 
         InputRemapper myInputRemapper;
 

@@ -80,7 +80,8 @@ namespace ra2
         return path.compare(i, 3, "://") == 0;
     }
 
-    VfsCopier::VfsCopier()
+    VfsCopier::VfsCopier(const std::filesystem::path &fallbackFolder)
+        : myFallbackFolder(fallbackFolder)
     {
         retro_vfs_interface_info info = {1, nullptr};
         if (ra2::environ_cb && ra2::environ_cb(RETRO_ENVIRONMENT_GET_VFS_INTERFACE, &info) && info.iface)
@@ -98,7 +99,7 @@ namespace ra2
         }
     }
 
-    std::filesystem::path VfsCopier::copyFolder() const
+    const std::filesystem::path &VfsCopier::copyFolder() const
     {
         if (!myCopyFolder.empty())
         {
@@ -118,9 +119,9 @@ namespace ra2
         }
 
         // no temporary folder (Android has none by default): the save folder's
-        if (!ra2::save_directory.empty())
+        if (!myFallbackFolder.empty())
         {
-            folder = std::filesystem::path(ra2::save_directory) / "applewin-libretro-tmp";
+            folder = myFallbackFolder / "applewin-libretro-tmp";
             if (std::filesystem::create_directories(folder, error) || std::filesystem::is_directory(folder, error))
             {
                 myCopyFolder = folder;
@@ -156,9 +157,10 @@ namespace ra2
             return path;
         }
 
-        const std::filesystem::path folder = copyFolder();
+        const std::filesystem::path &folder = copyFolder();
         if (folder.empty())
         {
+            log_cb(RETRO_LOG_ERROR, "No folder for a working copy of %s\n", path.c_str());
             return std::string();
         }
 

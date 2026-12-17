@@ -23,6 +23,18 @@
 namespace
 {
 
+    // where the frontend saves content, if it provides such a folder
+    std::filesystem::path querySaveDirectory()
+    {
+        const char *folder = nullptr;
+        if (ra2::environ_cb && ra2::environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &folder) && folder && *folder)
+        {
+            return std::filesystem::path(folder);
+        }
+        ra2::log_cb(RETRO_LOG_WARN, "No save directory from the frontend\n");
+        return std::filesystem::path();
+    }
+
     void saveRegistryToINI(const common2::PTreeRegistry &registry)
     {
         try
@@ -44,10 +56,10 @@ namespace ra2
     unsigned Game::ourInputDevices[MAX_PADS] = {};
 
     Game::Game(const bool supportsInputBitmasks)
-        : myInputRemapper(supportsInputBitmasks)
-        , myKeyboardType(KeyboardType::ASCII)
-        , myMouseSpeed(1.0)
-        , myDiskControl(myVfsCopier)
+        : mySaveFolder(querySaveDirectory())
+        , myInputRemapper(supportsInputBitmasks)
+        , myVfsCopier(mySaveFolder)
+        , myDiskControl(myVfsCopier, mySaveFolder)
     {
         myLoggerContext = std::make_unique<LoggerContext>(true);
         myRegistry = createRetroRegistry();
