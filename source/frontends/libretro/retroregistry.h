@@ -21,6 +21,9 @@ namespace ra2
     void setupRetroVariables();
     void applyRetroVariables(Game &game);
 
+    // the frontend's disc menu starts on drive 1 (a new content is loaded, not resumed on a drive)
+    void resetDiskControlDrive();
+
     KeyboardType getKeyboardEmulationType();
     PlaylistStartDisk getPlaylistStartDisk();
     bool getFloppyMultiDrive();

@@ -29,6 +29,10 @@ namespace
     const char *REGVALUE_DISK_CONTROL_DRIVE = "Disk control drive";
     const char *REGVALUE_MOUSE_SPEED_00 = "Mouse speed";
 
+    const char *VARIABLE_DISK_CONTROL_DRIVE = "disk_control_drive";
+    const char *VALUE_DRIVE_1 = "Drive 1";
+    const char *VALUE_DRIVE_2 = "Drive 2";
+
     const char *CATEGORY_SYSTEM = "system";
     const char *CATEGORY_INPUT = "input";
     const char *CATEGORY_RETROPAD_MAPPING = "retropad";
@@ -301,12 +305,12 @@ namespace
         },
         {
             {
-                "disk_control_drive",
+                VARIABLE_DISK_CONTROL_DRIVE,
                 "Disk Control Drive",
                 CATEGORY_DISK_CONTROL,
                 {
-                    {"Drive 1", DRIVE_1},
-                    {"Drive 2", DRIVE_2},
+                    {VALUE_DRIVE_1, DRIVE_1},
+                    {VALUE_DRIVE_2, DRIVE_2},
                 },
             },
             REG_RA2,
@@ -598,6 +602,13 @@ namespace ra2
     {
         applyVariables(ourRegistryVariables, game);
         applyVariables(ourJoypadMappingVariables, game);
+    }
+
+    void resetDiskControlDrive()
+    {
+        const std::string key = ourScope + VARIABLE_DISK_CONTROL_DRIVE;
+        retro_variable variable{key.c_str(), VALUE_DRIVE_1};
+        environ_cb(RETRO_ENVIRONMENT_SET_VARIABLE, &variable);
     }
 
     std::shared_ptr<common2::PTreeRegistry> createRetroRegistry()
