@@ -67,10 +67,10 @@ namespace na2
         typedef std::vector<std::vector<Blocks>> array_val_t;
 
         void init(const int rows, const int columns);
-        void getSize(int &rows, int &columns) const;
+        // size asked by the user, independent of what init() is using right now
+        void getRequestedSize(int &rows, int &columns) const;
 
-        void changeColumns(const int x);
-        void changeRows(const int x);
+        void setRequestedSize(const int rows, const int columns);
 
         const array_char_t &getCharacters(const unsigned char *address);
         const array_char_t &getCharacters(const array_val_t &values);
@@ -92,6 +92,8 @@ namespace na2
 
         int myRows;
         int myColumns;
+        int myRequestedRows = 1;
+        int myRequestedColumns = 1;
 
         std::vector<Unicode> myGlyphs;
 

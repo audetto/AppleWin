@@ -16,6 +16,29 @@
 #include <locale.h>
 #include <stdlib.h>
 
+namespace
+{
+
+    // Fill a block of rows x cols with blanks and put ch in the middle.
+    // The reverse attribute (inverse and flashing text) applies to the whole block.
+    void DrawCharInBlock(WINDOW *win, int top, int left, int rows, int cols, chtype ch)
+    {
+        if (rows > 1 || cols > 1)
+        {
+            const chtype blank = ' ' | (ch & A_REVERSE);
+            for (int i = 0; i < rows; ++i)
+            {
+                for (int j = 0; j < cols; ++j)
+                {
+                    mvwaddch(win, top + i, left + j, blank);
+                }
+            }
+        }
+        mvwaddch(win, top + rows / 2, left + cols / 2, ch);
+    }
+
+} // namespace
+
 namespace na2
 {
 
@@ -86,12 +109,49 @@ namespace na2
 
     void NFrame::ChangeColumns(const int x)
     {
-        myAsciiArt->changeColumns(x);
+        int rows, columns;
+        myAsciiArt->getRequestedSize(rows, columns);
+
+        // with 80 column text only even factors are possible
+        const int step = myEvenColumns ? 2 : 1;
+        const int lowest = step;
+        int highest = std::min(7, myMaxColFactor);
+        if (myEvenColumns)
+        {
+            highest = std::max(2, highest & ~1);
+        }
+
+        // start from what is on screen, then move by one visible step
+        columns = std::max(lowest, std::min(highest, columns));
+        if (myEvenColumns)
+        {
+            columns &= ~1;
+        }
+        columns = std::max(lowest, std::min(highest, columns + x * step));
+
+        myAsciiArt->setRequestedSize(rows, columns);
     }
 
     void NFrame::ChangeRows(const int x)
     {
-        myAsciiArt->changeRows(x);
+        int rows, columns;
+        myAsciiArt->getRequestedSize(rows, columns);
+
+        const int highest = std::min(4, myMaxRowFactor);
+
+        // start from what is on screen (1, 2, 4)
+        while (rows > highest && rows > 1)
+        {
+            rows /= 2;
+        }
+
+        const int newRows = x > 0 ? rows * 2 : rows / 2;
+        if (newRows >= 1 && newRows <= highest)
+        {
+            rows = newRows;
+        }
+
+        myAsciiArt->setRequestedSize(rows, columns);
     }
 
     void NFrame::ToggleFullscreen()
@@ -179,30 +239,26 @@ namespace na2
         myTextBank1 = MemGetAuxPtr(0x400 << displaypage2);
         myTextBank0 = MemGetMainPtr(0x400 << displaypage2);
 
-        typedef bool (NFrame::*VideoUpdateFuncPtr_t)(Video &, int, int, int, int, int);
+        typedef void (NFrame::*VideoUpdateFuncPtr_t)(Video &, int, int, int);
 
         VideoUpdateFuncPtr_t update;
 
         int rowFactor, colFactor;
-        myAsciiArt->getSize(rowFactor, colFactor);
+        myAsciiArt->getRequestedSize(rowFactor, colFactor);
 
-        if (video.VideoGetSWTEXT())
+        const int maxRowFactor = std::max(1, (LINES - myExtraRows) / 24);
+        const int maxColFactor = std::max(1, (COLS - myExtraCols) / 40);
+        myMaxRowFactor = maxRowFactor;
+        myMaxColFactor = maxColFactor;
+        // 80 column text (also in mixed mode): each character gets half of a cell,
+        // so the column factor must be even. Double lo-res will need the same rule
+        // (it is fixed at 1x2 below until it is implemented).
+        myEvenColumns =
+            video.VideoGetSW80COL() && (video.VideoGetSWTEXT() || video.VideoGetSWMIXED() || video.VideoGetSWDHIRES());
+
+        if (!video.VideoGetSWTEXT() && video.VideoGetSWDHIRES() && video.VideoGetSW80COL())
         {
-            rowFactor = 1;
-            if (video.VideoGetSW80COL())
-            {
-                colFactor = 2;
-                update = &NFrame::Update80ColCell;
-            }
-            else
-            {
-                colFactor = 1;
-                update = &NFrame::Update40ColCell;
-            }
-        }
-        else if (video.VideoGetSWDHIRES() && video.VideoGetSW80COL())
-        {
-            // not supported
+            // double hi-res and double lo-res: not supported
             rowFactor = 1;
             colFactor = 2;
             if (video.VideoGetSWHIRES())
@@ -216,9 +272,6 @@ namespace na2
         }
         else
         {
-            const int maxRowFactor = std::max(1, (LINES - myExtraRows) / 24);
-            const int maxColFactor = std::max(1, (COLS - myExtraCols) / 40);
-
             if (myFullscreen)
             {
                 rowFactor = maxRowFactor;
@@ -230,7 +283,11 @@ namespace na2
                 colFactor = std::min(maxColFactor, colFactor);
             }
 
-            if (video.VideoGetSWHIRES())
+            if (video.VideoGetSWTEXT())
+            {
+                update = video.VideoGetSW80COL() ? &NFrame::Update80ColCell : &NFrame::Update40ColCell;
+            }
+            else if (video.VideoGetSWHIRES())
             {
                 update = &NFrame::UpdateHiResCell;
             }
@@ -240,11 +297,9 @@ namespace na2
             }
         }
 
-        if (video.VideoGetSWMIXED())
+        if (myEvenColumns)
         {
-            // mixed mode
-            rowFactor = 1;
-            colFactor = video.VideoGetSW80COL() ? 2 : 1;
+            colFactor = std::max(2, colFactor & ~1);
         }
 
         Init(24 * rowFactor, 40 * colFactor);
@@ -261,20 +316,16 @@ namespace na2
         }
 
         int y = 0;
-        int ypixel = 0;
         while (y < 20)
         {
             int offset = ((y & 7) << 7) + ((y >> 3) * 40);
             int x = 0;
-            int xpixel = 0;
             while (x < 40)
             {
-                (this->*update)(video, x, y, xpixel, ypixel, offset + x);
+                (this->*update)(video, x, y, offset + x);
                 ++x;
-                xpixel += 14;
             }
             ++y;
-            ypixel += 16;
         }
 
         if (video.VideoGetSWMIXED())
@@ -286,15 +337,12 @@ namespace na2
         {
             int offset = ((y & 7) << 7) + ((y >> 3) * 40);
             int x = 0;
-            int xpixel = 0;
             while (x < 40)
             {
-                (this->*update)(video, x, y, xpixel, ypixel, offset + x);
+                (this->*update)(video, x, y, offset + x);
                 ++x;
-                xpixel += 14;
             }
             ++y;
-            ypixel += 16;
         }
 
         if (g_nAppMode != MODE_RUNNING)
@@ -402,33 +450,46 @@ namespace na2
         return result;
     }
 
-    bool NFrame::Update40ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::GetCellFactors(int &rowF, int &colF) const
+    {
+        // the window is (24 * rowF) x (40 * colF)
+        rowF = std::max(1, myRows / 24);
+        colF = std::max(1, myColumns / 40);
+    }
+
+    void NFrame::Update40ColCell(Video &video, int x, int y, int offset)
     {
         BYTE ch = *(myTextBank0 + offset);
 
-        const chtype ch2 = MapCharacter(video, ch);
-        mvwaddch(myFrame.get(), 1 + y, 1 + x, ch2);
+        int rowF, colF;
+        GetCellFactors(rowF, colF);
 
-        return true;
+        const chtype ch2 = MapCharacter(video, ch);
+        DrawCharInBlock(myFrame.get(), 1 + rowF * y, 1 + colF * x, rowF, colF, ch2);
     }
 
-    bool NFrame::Update80ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::Update80ColCell(Video &video, int x, int y, int offset)
     {
         BYTE ch1 = *(myTextBank1 + offset);
         BYTE ch2 = *(myTextBank0 + offset);
 
         WINDOW *win = myFrame.get();
 
+        // each cell holds two characters, each in a block of half the cell width
+        int rowF, colF;
+        GetCellFactors(rowF, colF);
+        const int w = std::max(1, colF / 2);
+        const int top = 1 + rowF * y;
+        const int left = 1 + colF * x;
+
         const chtype ch12 = MapCharacter(video, ch1);
-        mvwaddch(win, 1 + y, 1 + 2 * x, ch12);
+        DrawCharInBlock(win, top, left, rowF, w, ch12);
 
         const chtype ch22 = MapCharacter(video, ch2);
-        mvwaddch(win, 1 + y, 1 + 2 * x + 1, ch22);
-
-        return true;
+        DrawCharInBlock(win, top, left + w, rowF, w, ch22);
     }
 
-    bool NFrame::UpdateLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::UpdateLoResCell(Video &, int x, int y, int offset)
     {
         BYTE val = *(myTextBank0 + offset);
 
@@ -437,25 +498,24 @@ namespace na2
         WINDOW *win = myFrame.get();
 
         wcolor_set(win, pair, NULL);
-        if (myColumns == 40)
+        // repeat the block to fill each cell
+        int rowF, colF;
+        GetCellFactors(rowF, colF);
+        for (int i = 0; i < rowF; ++i)
         {
-            mvwaddstr(win, 1 + y, 1 + x, "\u2580");
-        }
-        else
-        {
-            mvwaddstr(win, 1 + y, 1 + 2 * x, "\u2580\u2580");
+            for (int j = 0; j < colF; ++j)
+            {
+                mvwaddstr(win, 1 + rowF * y + i, 1 + colF * x + j, "\u2580");
+            }
         }
         wcolor_set(win, 0, NULL);
-
-        return true;
     }
 
-    bool NFrame::UpdateDLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::UpdateDLoResCell(Video &, int x, int y, int offset)
     {
-        return true;
     }
 
-    bool NFrame::UpdateHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::UpdateHiResCell(Video &, int x, int y, int offset)
     {
         const BYTE *base = myHiresBank0 + offset;
 
@@ -479,13 +539,10 @@ namespace na2
             }
         }
         wcolor_set(win, 0, NULL);
-
-        return true;
     }
 
-    bool NFrame::UpdateDHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset)
+    void NFrame::UpdateDHiResCell(Video &, int x, int y, int offset)
     {
-        return true;
     }
 
     int NFrame::FrameMessageBox(LPCSTR lpText, LPCSTR lpCaption, UINT uType)

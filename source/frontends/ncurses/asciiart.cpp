@@ -32,10 +32,10 @@ namespace na2
         init(1, 1); // normal size
     }
 
-    void ASCIIArt::getSize(int &rows, int &columns) const
+    void ASCIIArt::getRequestedSize(int &rows, int &columns) const
     {
-        rows = myRows;
-        columns = myColumns;
+        rows = myRequestedRows;
+        columns = myRequestedColumns;
     }
 
     void ASCIIArt::init(const int rows, const int columns)
@@ -58,18 +58,10 @@ namespace na2
         }
     }
 
-    void ASCIIArt::changeColumns(const int x)
+    void ASCIIArt::setRequestedSize(const int rows, const int columns)
     {
-        int newColumns = myColumns + x;
-        newColumns = std::max(1, std::min(7, newColumns));
-        init(myRows, newColumns);
-    }
-
-    void ASCIIArt::changeRows(const int x)
-    {
-        int newRows = x > 0 ? myRows * 2 : myRows / 2;
-        newRows = std::max(1, std::min(4, newRows));
-        init(newRows, myColumns);
+        myRequestedRows = std::max(1, std::min(4, rows));
+        myRequestedColumns = std::max(1, std::min(7, columns));
     }
 
     const ASCIIArt::array_char_t &ASCIIArt::getCharacters(const unsigned char *address)

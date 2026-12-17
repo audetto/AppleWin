@@ -45,6 +45,11 @@ namespace na2
         int myExtraRows = 0;
         int myExtraCols = 0;
 
+        // limits of the last presented screen, used by ChangeRows() and ChangeColumns()
+        int myMaxRowFactor = 1;
+        int myMaxColFactor = 1;
+        bool myEvenColumns = false;
+
         int myRows = -1;
         int myColumns = -1;
         int myTextFlashCounter = 0;
@@ -64,12 +69,15 @@ namespace na2
 
         chtype MapCharacter(Video &video, BYTE ch);
 
-        bool Update40ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset);
-        bool Update80ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateDLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateDHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
+        // scale of the current window: each Apple II text cell is rowF x colF characters
+        void GetCellFactors(int &rowF, int &colF) const;
+
+        void Update40ColCell(Video &video, int x, int y, int offset);
+        void Update80ColCell(Video &video, int x, int y, int offset);
+        void UpdateLoResCell(Video &, int x, int y, int offset);
+        void UpdateDLoResCell(Video &, int x, int y, int offset);
+        void UpdateHiResCell(Video &, int x, int y, int offset);
+        void UpdateDHiResCell(Video &, int x, int y, int offset);
 
         void InitialiseNCurses();
         void ForceInit(int rows, int columns, bool fullScreen);
