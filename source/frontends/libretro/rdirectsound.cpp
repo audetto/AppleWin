@@ -167,7 +167,7 @@ namespace ra2
             mixBuffer(generator, lpvAudioPtr2, dwAudioBytes2, ptr);
         }
 
-        ra2::audio_batch_cb(buffer.data(), targetFrames);
+        ra2::audio_batch_cb(buffer.data(), maxFramesRead);
     }
 
     void bufferStatusCallback(bool active, unsigned occupancy, bool underrun_likely)

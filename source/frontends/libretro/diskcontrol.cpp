@@ -28,6 +28,11 @@ namespace
         return ra2::getFloppyWriteProtect() ? IMAGE_FORCE_WRITE_PROTECTED : IMAGE_USE_FILES_WRITE_PROTECT_STATUS;
     }
 
+    Drive_e otherDriveOf(const Drive_e drive)
+    {
+        return (drive == DRIVE_1) ? DRIVE_2 : DRIVE_1;
+    }
+
     bool startsWith(const std::string &value, const std::string &prefix)
     {
         if (prefix.size() > value.size())
@@ -394,7 +399,7 @@ namespace ra2
             else
             {
                 // if the other dirve has the same disk, eject it first to avoid conflicts
-                const Drive_e otherDrive = (drive == DRIVE_1) ? DRIVE_2 : DRIVE_1;
+                const Drive_e otherDrive = otherDriveOf(drive);
                 if (!myEjected[otherDrive] && (myIndex[otherDrive] == myIndex[drive]))
                 {
                     disk2Card->EjectDisk(otherDrive);
@@ -441,7 +446,7 @@ namespace ra2
     bool DiskControl::replaceImageIndex(size_t index, const std::string &path)
     {
         const Drive_e drive = activeDrive();
-        if (myEjected[drive] && myIndex[drive] < myImages.size())
+        if (myEjected[drive] && index < myImages.size())
         {
             myImages[index].path = path;
             myImages[index].label = stemOf(path);
@@ -458,16 +463,23 @@ namespace ra2
     bool DiskControl::removeImageIndex(size_t index)
     {
         const Drive_e drive = activeDrive();
-        if (myEjected[drive] && myIndex[drive] < myImages.size())
+        const Drive_e otherDrive = otherDriveOf(drive);
+        // do not remove the image inserted in the other drive
+        const bool inUse = !myEjected[otherDrive] && myIndex[otherDrive] == index;
+        if (myEjected[drive] && !inUse && index < myImages.size())
         {
             myImages.erase(myImages.begin() + index);
-            if (myImages.empty() || myIndex[drive] == index)
+            // both drives index the same list: shift them both
+            for (size_t &driveIndex : myIndex)
             {
-                myIndex[drive] = myImages.size();
-            }
-            else if (myIndex[drive] > index)
-            {
-                --myIndex[drive];
+                if (driveIndex == index)
+                {
+                    driveIndex = myImages.size();
+                }
+                else if (driveIndex > index)
+                {
+                    --driveIndex;
+                }
             }
             return true;
         }
@@ -502,7 +514,7 @@ namespace ra2
         if (index < myImages.size())
         {
             const Drive_e drive = activeDrive();
-            const Drive_e otherDrive = (drive == DRIVE_1) ? DRIVE_2 : DRIVE_1;
+            const Drive_e otherDrive = otherDriveOf(drive);
 
             std::string displayLabel = "S6D" + std::to_string(drive + 1) + " - " + myImages[index].label;
 

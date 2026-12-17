@@ -35,6 +35,10 @@ namespace
 
     bool retro_set_eject_state(bool ejected)
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d)\n", __FUNCTION__, ejected);
         return ourGame->getDiskControl().setEjectedState(ejected);
@@ -42,18 +46,30 @@ namespace
 
     bool retro_get_eject_state()
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         return ourGame->getDiskControl().getEjectedState();
     }
 
     unsigned retro_get_image_index()
     {
+        if (!ourGame)
+        {
+            return 0;
+        }
         ourGame->updateVariables();
         return ourGame->getDiskControl().getImageIndex();
     }
 
     bool retro_set_image_index(unsigned index)
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d)\n", __FUNCTION__, index);
         return ourGame->getDiskControl().setImageIndex(index);
@@ -61,26 +77,39 @@ namespace
 
     unsigned retro_get_num_images()
     {
+        if (!ourGame)
+        {
+            return 0;
+        }
         ourGame->updateVariables();
         return ourGame->getDiskControl().getNumImages();
     }
 
     bool retro_replace_image_index(unsigned index, const struct retro_game_info *info)
     {
-        ourGame->updateVariables();
-        ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%s)\n", __FUNCTION__, info->path);
-        if (info->path)
+        if (!ourGame)
         {
+            return false;
+        }
+        ourGame->updateVariables();
+        if (info && info->path)
+        {
+            ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d) = %s\n", __FUNCTION__, index, info->path);
             return ourGame->getDiskControl().replaceImageIndex(index, info->path);
         }
         else
         {
+            ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d) = remove\n", __FUNCTION__, index);
             return ourGame->getDiskControl().removeImageIndex(index);
         }
     }
 
     bool retro_add_image_index()
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s\n", __FUNCTION__);
         return ourGame->getDiskControl().addImageIndex();
@@ -95,6 +124,10 @@ namespace
 
     bool retro_get_image_path(unsigned index, char *path, size_t len)
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d)\n", __FUNCTION__, index);
         return ourGame->getDiskControl().getImagePath(index, path, len);
@@ -102,6 +135,10 @@ namespace
 
     bool retro_get_image_label(unsigned index, char *label, size_t len)
     {
+        if (!ourGame)
+        {
+            return false;
+        }
         ourGame->updateVariables();
         ra2::log_cb(RETRO_LOG_INFO, "RA2: %s (%d)\n", __FUNCTION__, index);
         return ourGame->getDiskControl().getImageLabel(index, label, len);
@@ -109,6 +146,10 @@ namespace
 
     void retro_keyboard_event(bool down, unsigned keycode, uint32_t character, uint16_t key_modifiers)
     {
+        if (!ourGame)
+        {
+            return;
+        }
         ourGame->keyboardCallback(down, keycode, character, key_modifiers);
     }
 
@@ -315,7 +356,7 @@ bool retro_load_game(const retro_game_info *info)
     enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_XRGB8888;
     if (!ra2::environ_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &fmt))
     {
-        ra2::log_cb(RETRO_LOG_INFO, "XRGB8888 is not supported.\n");
+        ra2::log_cb(RETRO_LOG_ERROR, "XRGB8888 is not supported.\n");
         return false;
     }
 
@@ -349,11 +390,13 @@ bool retro_load_game(const retro_game_info *info)
             ra2::log_cb(RETRO_LOG_INFO, "Game path: %s -> %s\n", info->path, ok ? "true" : "false");
         }
 
-        if (ok)
+        if (!ok)
         {
-            ra2::display_message("Enable Game Focus Mode for better keyboard handling");
-            std::swap(ourGame, game);
+            return false;
         }
+
+        ra2::display_message("Enable Game Focus Mode for better keyboard handling");
+        std::swap(ourGame, game);
 
         // define memory map to allow exposing both main RAM and aux RAM.
         // retro_get_memory_data will continue to return just main RAM.
@@ -375,11 +418,11 @@ bool retro_load_game(const retro_game_info *info)
         mmaps.num_descriptors = 2;
         ra2::environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &mmaps);
 
-        return ok;
+        return true;
     }
     catch (const std::exception &e)
     {
-        ra2::log_cb(RETRO_LOG_INFO, "Exception: %s\n", e.what());
+        ra2::log_cb(RETRO_LOG_ERROR, "Exception: %s\n", e.what());
     }
 
     return false;
