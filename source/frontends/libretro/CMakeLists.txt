@@ -6,7 +6,6 @@ set(SOURCE_FILES
   libretro.cpp
   rdirectsound.cpp
   game.cpp
-  rdirectsound.cpp
   retroregistry.cpp
   retroframe.cpp
   diskcontrol.cpp
@@ -25,7 +24,6 @@ set(HEADER_FILES
   environment.h
   rdirectsound.h
   game.h
-  rdirectsound.h
   retroregistry.h
   retroframe.h
   diskcontrol.h

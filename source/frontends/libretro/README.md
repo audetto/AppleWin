@@ -51,7 +51,7 @@ The core can be statically linked in Linux and MSYS2, pass `-DSTATIC_LINKING=ON`
 
 ## M3U Playlists and Disk Control
 
-The core cupports libretro [Disk Control Interface](https://docs.libretro.com/guides/disc-swapping/), allowing disk swaps from the frontend UI (the drive is selectable via a core option).
+The core supports libretro [Disk Control Interface](https://docs.libretro.com/guides/disc-swapping/), allowing disk swaps from the frontend UI (the drive is selectable via a core option).
 
 ### M3U format
 
