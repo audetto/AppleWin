@@ -7,7 +7,7 @@
 
 #include "applen_config.h"
 
-#ifdef LIBEVDEV_FOUND
+#if LIBEVDEV_FOUND
 #include <libevdev/libevdev.h>
 #endif
 
@@ -17,15 +17,15 @@ namespace na2
 {
 
     EvDevPaddle::EvDevPaddle(const std::string &device)
-        : myFD(0)
+        : myFD(-1)
         , myButtonCodes(2)
         , myAxisCodes(2)
         , myAxisMins(2)
         , myAxisMaxs(2)
     {
-#ifdef LIBEVDEV_FOUND
+#if LIBEVDEV_FOUND
         myFD = open(device.c_str(), O_RDONLY | O_NONBLOCK);
-        if (myFD > 0)
+        if (myFD >= 0)
         {
             libevdev *dev;
             int rc = libevdev_new_from_fd(myFD, &dev);
@@ -60,7 +60,7 @@ namespace na2
 
     EvDevPaddle::~EvDevPaddle()
     {
-        if (myFD > 0)
+        if (myFD >= 0)
         {
             close(myFD);
         }
@@ -74,7 +74,7 @@ namespace na2
             return counter;
         }
 
-#ifdef LIBEVDEV_FOUND
+#if LIBEVDEV_FOUND
         input_event ev;
         int rc = LIBEVDEV_READ_STATUS_SUCCESS;
         do
@@ -100,7 +100,7 @@ namespace na2
         int value = 0;
         if (myDev)
         {
-#ifdef LIBEVDEV_FOUND
+#if LIBEVDEV_FOUND
             int rc = libevdev_fetch_event_value(myDev.get(), EV_KEY, myButtonCodes[i], &value);
 #endif
         }
@@ -109,11 +109,15 @@ namespace na2
 
     double EvDevPaddle::getAxis(int i) const
     {
-#ifdef LIBEVDEV_FOUND
+#if LIBEVDEV_FOUND
         if (myDev)
         {
             int value = 0;
             int rc = libevdev_fetch_event_value(myDev.get(), EV_ABS, myAxisCodes[i], &value);
+            if (myAxisMaxs[i] == myAxisMins[i])
+            {
+                return 0;
+            }
             const double axis = 2.0 * (value - myAxisMins[i]) / (myAxisMaxs[i] - myAxisMins[i]) - 1.0;
             return axis;
         }

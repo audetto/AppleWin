@@ -1,5 +1,7 @@
 #pragma once
 
+#include <csignal>
+
 namespace na2
 {
 
@@ -8,8 +10,6 @@ namespace na2
     int GetKeyPressed(NFrame &frame);
     void SetCtrlCHandler(const bool headless);
 
-    extern double g_relativeSpeed;
-
-    extern bool g_stop;
+    extern volatile sig_atomic_t g_stop;
 
 } // namespace na2

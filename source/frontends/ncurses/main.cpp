@@ -75,8 +75,6 @@ namespace
 
     void ContinueExecution(const common2::EmulatorOptions &options, na2::NFrame &frame, bool &quit)
     {
-        const auto start = std::chrono::steady_clock::now();
-
         constexpr const int64_t oneFrameMicros = 1000000 / 60; // 60 FPS
         frame.ExecuteOneFrame(oneFrameMicros);
 

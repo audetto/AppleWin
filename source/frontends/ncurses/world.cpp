@@ -16,17 +16,18 @@
 namespace
 {
 
+    volatile sig_atomic_t g_ctrlC = 0;
+
     void sig_handler_pass(int signo)
     {
-        // Ctrl-C
-        // is there a race condition here?
-        // is it a problem?
-        addKeyToBuffer(0x03);
+        // Ctrl-C: only set a flag here, the key is queued from GetKeyPressed()
+        // because addKeyToBuffer() is not async-signal-safe.
+        g_ctrlC = 1;
     }
 
     void sig_handler_exit(int signo)
     {
-        na2::g_stop = true;
+        na2::g_stop = 1;
     }
 
 } // namespace
@@ -34,7 +35,7 @@ namespace
 namespace na2
 {
 
-    bool g_stop = false;
+    volatile sig_atomic_t g_stop = 0;
 
     void SetCtrlCHandler(const bool headless)
     {
@@ -51,6 +52,12 @@ namespace na2
 
     int GetKeyPressed(NFrame &frame)
     {
+        if (g_ctrlC)
+        {
+            g_ctrlC = 0;
+            addKeyToBuffer(0x03);
+        }
+
         WINDOW *window = frame.GetWindow();
         if (!window)
         {
@@ -78,6 +85,7 @@ namespace na2
         case ERR:
             break;
         case '\n':
+        case KEY_ENTER:
             ch = 0x0d; // ENTER
             break;
         case KEY_BACKSPACE:
@@ -93,7 +101,7 @@ namespace na2
         case KEY_DOWN:
             ch = 0x0a;
             break;
-        case 0x14a: // DEL
+        case KEY_DC: // DEL
             ch = 0x7f;
             break;
         case KEY_RESIZE:

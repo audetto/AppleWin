@@ -1,5 +1,4 @@
 include(FindPkgConfig)
-include(FindCurses)
 
 set(SOURCE_FILES
   main.cpp

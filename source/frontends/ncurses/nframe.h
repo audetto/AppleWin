@@ -4,7 +4,6 @@
 #include "frontends/ncurses/ncurses_safe.h"
 
 #include <memory>
-#include <string>
 
 namespace na2
 {
@@ -56,10 +55,10 @@ namespace na2
         std::shared_ptr<ASCIIArt> myAsciiArt;
         std::shared_ptr<NCurses> myNCurses;
 
-        LPBYTE myTextBank1; // Aux
-        LPBYTE myTextBank0; // Main
-        LPBYTE myHiresBank1;
-        LPBYTE myHiresBank0;
+        LPBYTE myTextBank1 = nullptr; // Aux
+        LPBYTE myTextBank0 = nullptr; // Main
+        LPBYTE myHiresBank1 = nullptr;
+        LPBYTE myHiresBank0 = nullptr;
 
         void VideoUpdateFlash();
 

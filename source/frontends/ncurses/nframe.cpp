@@ -12,7 +12,7 @@
 #include "CardManager.h"
 #include "Disk.h"
 
-#include <signal.h>
+#include <algorithm>
 #include <locale.h>
 #include <stdlib.h>
 
@@ -73,6 +73,8 @@ namespace na2
         myFrame.reset();
         myStatus.reset();
         myAsciiArt.reset();
+        myRows = -1;
+        myColumns = -1;
 
         myNCurses.reset();
     }
@@ -115,6 +117,12 @@ namespace na2
         const int left = std::max(0, (COLS - width) / 2);
 
         myFrame.reset(newwin(1 + myRows + 1, width, 0, left), delwin);
+        if (!myFrame)
+        {
+            // terminal too small; skip drawing until the next resize
+            myStatus.reset();
+            return;
+        }
         box(myFrame.get(), 0, 0);
         wtimeout(myFrame.get(), 0);
         keypad(myFrame.get(), true);
@@ -241,6 +249,11 @@ namespace na2
 
         Init(24 * rowFactor, 40 * colFactor);
         myAsciiArt->init(rowFactor, colFactor);
+
+        if (!myFrame)
+        {
+            return;
+        }
 
         if (g_nAppMode != MODE_RUNNING)
         {

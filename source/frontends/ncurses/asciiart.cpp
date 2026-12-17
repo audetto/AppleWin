@@ -1,7 +1,6 @@
 #include "frontends/ncurses/asciiart.h"
 
 #include <cfloat>
-#include <memory>
 
 namespace na2
 {
