@@ -47,7 +47,7 @@ jobs:
       - name: Setup MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: mingw64
+          msystem: ucrt64
           install: >-
             git
             vim
@@ -57,7 +57,7 @@ jobs:
             ninja:p
             pkg-config:p
             SDL2:p
-            SDL2_image:p
+            sdl2-image:p
 
       - name: cmake version
         run: cmake --version
