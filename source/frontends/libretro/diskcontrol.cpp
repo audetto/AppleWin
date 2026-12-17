@@ -43,9 +43,7 @@ namespace
         std::error_code error;
         if (!std::filesystem::exists(copy, error))
         {
-            // one only the frontend can open is copied through its VFS
-            if (ra2::isFrontendPath(path) ? !ra2::copyFromFrontend(path, copy.string())
-                                          : !std::filesystem::copy_file(original, copy, error))
+            if (!ra2::copyToLocal(path, copy))
             {
                 return false;
             }
@@ -282,13 +280,10 @@ namespace ra2
                 diskWriteProtected = IMAGE_FORCE_WRITE_PROTECTED;
             }
             // a read-only disk only the frontend can open is used from a working copy
-            if (diskPath == path)
+            diskPath = ra2::localCopy(diskPath);
+            if (diskPath.empty())
             {
-                diskPath = ra2::localCopy(path);
-                if (diskPath.empty())
-                {
-                    return false;
-                }
+                return false;
             }
 
             const ImageError_e error = disk2Card->InsertDisk(drive, diskPath, diskWriteProtected, createIfNecessary);

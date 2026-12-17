@@ -47,6 +47,54 @@ namespace
         return ourCopyFolder;
     }
 
+    // file:// is not a frontend scheme: it is kept so content can be fed through a path
+    // only copyToLocal() opens (testing without a VFS frontend); the local path behind it
+    std::string localFileUrlPath(const std::string &source)
+    {
+        if (source.compare(0, 7, "file://") != 0)
+        {
+            return std::string();
+        }
+        return source.substr(7);
+    }
+
+    bool copyLocalFile(const std::string &source, const std::filesystem::path &dest)
+    {
+        std::error_code error;
+        return std::filesystem::copy_file(source, dest, std::filesystem::copy_options::overwrite_existing, error);
+    }
+
+    bool copyVfsFile(const std::string &source, const std::filesystem::path &dest)
+    {
+        if (!ourVfs)
+        {
+            return false;
+        }
+
+        retro_vfs_file_handle *h =
+            ourVfs->open(source.c_str(), RETRO_VFS_FILE_ACCESS_READ, RETRO_VFS_FILE_ACCESS_HINT_NONE);
+        if (!h)
+        {
+            return false;
+        }
+
+        bool ok = false;
+        {
+            std::ofstream out(dest, std::ios::binary | std::ios::trunc);
+            std::vector<char> buffer(1 << 16);
+            int64_t n = 0;
+            while (out && (n = ourVfs->read(h, buffer.data(), buffer.size())) > 0)
+            {
+                out.write(buffer.data(), n);
+            }
+            out.close();
+            ok = out && n == 0;
+        }
+        ourVfs->close(h);
+
+        return ok;
+    }
+
 } // namespace
 
 namespace ra2
@@ -63,49 +111,38 @@ namespace ra2
 
     bool isFrontendPath(const std::string &path)
     {
-        // scheme "://" (RFC 3986: a letter, then letters, digits, '+', '-', '.')
-        if (!ourVfs || path.empty() || !isalpha((unsigned char)path[0]))
+        // scheme "://" (RFC 3986: a letter, then letters, digits, '+', '-', '.');
+        // whether the transport to read it exists is copyToLocal()'s concern
+        if (path.empty() || !isalpha((unsigned char)path[0]))
         {
             return false;
         }
         size_t i = 1;
-        while (i < path.size() && (isalnum((unsigned char)path[i]) || path[i] == '+' || path[i] == '-' || path[i] == '.'))
+        while (i < path.size() &&
+               (isalnum((unsigned char)path[i]) || path[i] == '+' || path[i] == '-' || path[i] == '.'))
         {
             ++i;
         }
         return path.compare(i, 3, "://") == 0;
     }
 
-    bool copyFromFrontend(const std::string &path, const std::string &copy)
+    bool copyToLocal(const std::string &source, const std::filesystem::path &dest)
     {
-        retro_vfs_file_handle *h = ourVfs->open(path.c_str(), RETRO_VFS_FILE_ACCESS_READ, RETRO_VFS_FILE_ACCESS_HINT_NONE);
-        if (!h)
-        {
-            log_cb(RETRO_LOG_ERROR, "Cannot open %s\n", path.c_str());
-            return false;
-        }
-
-        bool ok = false;
-        {
-            std::ofstream out(copy, std::ios::binary | std::ios::trunc);
-            std::vector<char> buffer(1 << 16);
-            int64_t n = 0;
-            while (out && (n = ourVfs->read(h, buffer.data(), buffer.size())) > 0)
-            {
-                out.write(buffer.data(), n);
-            }
-            ok = out && n == 0;
-        }
-        ourVfs->close(h);
+        // transport: file:// (the frontend's own scheme for a local file), the frontend's
+        // VFS for its schemes, the file system for everything else
+        const std::string fileUrlPath = localFileUrlPath(source);
+        const bool ok = !fileUrlPath.empty()     ? copyLocalFile(fileUrlPath, dest)
+                        : isFrontendPath(source) ? copyVfsFile(source, dest)
+                                                 : copyLocalFile(source, dest);
 
         if (!ok)
         {
-            log_cb(RETRO_LOG_ERROR, "Cannot copy %s to %s\n", path.c_str(), copy.c_str());
             std::error_code error;
-            std::filesystem::remove(copy, error);
+            std::filesystem::remove(dest, error);
+            log_cb(RETRO_LOG_ERROR, "Cannot copy %s to %s\n", source.c_str(), dest.string().c_str());
             return false;
         }
-        log_cb(RETRO_LOG_INFO, "Copied %s to %s\n", path.c_str(), copy.c_str());
+        log_cb(RETRO_LOG_INFO, "Copied %s to %s\n", source.c_str(), dest.string().c_str());
         return true;
     }
 
@@ -123,8 +160,8 @@ namespace ra2
         }
 
         // keeps the name (and with it the extension the emulator tells the format by)
-        const std::string copy = (folder / std::filesystem::path(path).filename()).string();
-        return copyFromFrontend(path, copy) ? copy : std::string();
+        const std::filesystem::path copy = folder / std::filesystem::path(path).filename();
+        return copyToLocal(path, copy) ? copy.string() : std::string();
     }
 
     void removeLocalCopies()
