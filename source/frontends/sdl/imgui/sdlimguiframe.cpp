@@ -64,8 +64,8 @@ namespace sa2
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-        const SDL_WindowFlags windowFlags =
-            (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+        const SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
+                                                              (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
         const common2::Geometry geometry = getGeometryOrDefault(options.geometry);
 
         myWindow.reset(compat::createWindow(g_pAppTitle.c_str(), geometry, windowFlags), SDL_DestroyWindow);
@@ -237,7 +237,21 @@ namespace sa2
         // the debugger (executed via mySettings.show(this)) might call it recursively
         if (!myPresenting)
         {
-            myPresenting = true;
+            // reset the flag on every exit path, including exceptions
+            struct Guard
+            {
+                bool &flag;
+                explicit Guard(bool &f)
+                    : flag(f)
+                {
+                    flag = true;
+                }
+                ~Guard()
+                {
+                    flag = false;
+                }
+            } guard(myPresenting);
+
             ImGui_ImplOpenGL3_NewFrame();
             ImGui_ImplSDLX_NewFrame();
             ImGui::NewFrame();
@@ -255,7 +269,6 @@ namespace sa2
             ClearBackground();
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             SDL_GL_SwapWindow(myWindow.get());
-            myPresenting = false;
         }
     }
 
