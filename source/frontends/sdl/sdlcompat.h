@@ -31,6 +31,7 @@
 #define SA2_INIT_GAMEPAD SDL_INIT_GAMEPAD
 #define SA2_MIX_VOLUME(v) (v)
 #define SA2_OK(r) (r)
+#define SA2_IS_FOCUS_LOST(e) ((e).type == SDL_EVENT_WINDOW_FOCUS_LOST)
 
 typedef SDL_FRect Renderer_Rect_t;
 typedef SDL_PixelFormat PixelFormat_t;
@@ -59,6 +60,7 @@ typedef SDL_JoystickID Joystick_t;
 #define SA2_INIT_GAMEPAD SDL_INIT_GAMECONTROLLER
 #define SA2_MIX_VOLUME(v) uint8_t((v) * SDL_MIX_MAXVOLUME)
 #define SA2_OK(r) (r == 0)
+#define SA2_IS_FOCUS_LOST(e) ((e).type == SDL_WINDOWEVENT && (e).window.event == SDL_WINDOWEVENT_FOCUS_LOST)
 
 typedef SDL_Rect Renderer_Rect_t;
 typedef SDL_PixelFormatEnum PixelFormat_t;

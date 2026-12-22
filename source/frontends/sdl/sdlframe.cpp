@@ -269,6 +269,14 @@ namespace sa2
 
     void SDLFrame::ProcessSingleEvent(const SDL_Event &e, bool &quit)
     {
+        if (SA2_IS_FOCUS_LOST(e))
+        {
+            // the key up events will go to another window
+            Paddle::setButtonReleased(Paddle::ourOpenApple);
+            Paddle::setButtonReleased(Paddle::ourSolidApple);
+            return;
+        }
+
         switch (e.type)
         {
         case SDL_QUIT:

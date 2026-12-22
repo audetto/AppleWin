@@ -265,8 +265,8 @@ namespace sa2
 
         switch (event.type)
         {
+        // SDL_KEYUP and SDL_MOUSEBUTTONUP are always passed on, or the emulator might miss a release
         case SDL_KEYDOWN:
-        case SDL_KEYUP:
         case SDL_TEXTINPUT:
         {
             ImGuiIO &io = ImGui::GetIO();
@@ -277,7 +277,6 @@ namespace sa2
             break;
         }
         case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
         case SDL_MOUSEMOTION:
         {
             ImGuiIO &io = ImGui::GetIO();
