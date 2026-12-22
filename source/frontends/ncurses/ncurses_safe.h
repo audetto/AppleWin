@@ -2,6 +2,10 @@
 // mxe/usr/x86_64-w64-mingw32.static/include/wincon.h:105
 // since we don't use either, we disable them all and avoid the warning
 
+#ifndef NCURSES_WIDECHAR
+#define NCURSES_WIDECHAR 1 // cchar_t, setcchar, mvwadd_wch
+#endif
+
 #undef KEY_EVENT
 #include <ncurses.h>
 #undef KEY_EVENT

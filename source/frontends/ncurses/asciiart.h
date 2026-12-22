@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <vector>
 #include <cstddef>
+#include <cwchar>
 #include <initializer_list>
 
 namespace na2
@@ -57,7 +58,7 @@ namespace na2
 
         struct Character
         {
-            const char *c;
+            wchar_t c;
             double foreground;
             double background;
             double error;
@@ -84,9 +85,9 @@ namespace na2
 
         struct Unicode
         {
-            Unicode(const char *aC, Blocks aValues);
+            Unicode(wchar_t aC, Blocks aValues);
 
-            const char *c;
+            wchar_t c;
             Blocks values; // foreground: top left - top right - bottom left - bottom right
         };
 

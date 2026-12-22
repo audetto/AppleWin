@@ -23,18 +23,16 @@ namespace
     // The reverse attribute (inverse and flashing text) applies to the whole block.
     void DrawCharInBlock(WINDOW *win, int top, int left, int rows, int cols, chtype ch)
     {
-        if (rows > 1 || cols > 1)
+        const int midRow = rows / 2;
+        const int midCol = cols / 2;
+        const chtype blank = ' ' | (ch & A_REVERSE);
+        for (int i = 0; i < rows; ++i)
         {
-            const chtype blank = ' ' | (ch & A_REVERSE);
-            for (int i = 0; i < rows; ++i)
+            for (int j = 0; j < cols; ++j)
             {
-                for (int j = 0; j < cols; ++j)
-                {
-                    mvwaddch(win, top + i, left + j, blank);
-                }
+                mvwaddch(win, top + i, left + j, (i == midRow && j == midCol) ? ch : blank);
             }
         }
-        mvwaddch(win, top + rows / 2, left + cols / 2, ch);
     }
 
 } // namespace
@@ -488,7 +486,6 @@ namespace na2
 
         WINDOW *win = myFrame.get();
 
-        wcolor_set(win, pair, NULL);
         // a cell holds two pixels: foreground on top, background below.
         // The top rowF / 2 rows are solid foreground, the bottom rowF / 2 rows solid background,
         // and with an odd rowF the middle row is split in half.
@@ -496,25 +493,20 @@ namespace na2
         GetCellFactors(rowF, colF);
         for (int i = 0; i < rowF; ++i)
         {
-            const char *block;
+            wchar_t block[2] = {L' ', L'\0'}; // background
             if (2 * i + 1 < rowF)
             {
-                block = "\u2588"; // full block: foreground
+                block[0] = L'\u2588'; // full block: foreground
             }
             else if (2 * i + 1 == rowF)
             {
-                block = "\u2580"; // upper half: foreground over background
+                block[0] = L'\u2580'; // upper half: foreground over background
             }
-            else
-            {
-                block = " "; // background
-            }
-            for (int j = 0; j < colF; ++j)
-            {
-                mvwaddstr(win, 1 + rowF * y + i, 1 + colF * x + j, block);
-            }
+            cchar_t cell;
+            setcchar(&cell, block, A_NORMAL, pair, NULL);
+            // a row of the block is the same glyph repeated colF times
+            mvwhline_set(win, 1 + rowF * y + i, 1 + colF * x, &cell, colF);
         }
-        wcolor_set(win, 0, NULL);
     }
 
     void NFrame::UpdateDLoResCell(Video &, int x, int y, int offset)
@@ -540,11 +532,12 @@ namespace na2
             {
                 const int pair = colors.getGrey(chs[i][j].foreground, chs[i][j].background);
 
-                wcolor_set(win, pair, NULL);
-                mvwaddstr(win, 1 + rows * y + i, 1 + cols * x + j, chs[i][j].c);
+                const wchar_t glyph[2] = {chs[i][j].c, L'\0'};
+                cchar_t cell;
+                setcchar(&cell, glyph, A_NORMAL, pair, NULL);
+                mvwadd_wch(win, 1 + rows * y + i, 1 + cols * x + j, &cell);
             }
         }
-        wcolor_set(win, 0, NULL);
     }
 
     void NFrame::UpdateDHiResCell(Video &, int x, int y, int offset)
