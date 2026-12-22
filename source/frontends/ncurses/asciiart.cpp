@@ -60,8 +60,8 @@ namespace na2
 
     void ASCIIArt::setRequestedSize(const int rows, const int columns)
     {
-        myRequestedRows = std::max(1, std::min(4, rows));
-        myRequestedColumns = std::max(1, std::min(7, columns));
+        myRequestedRows = std::max(1, rows);
+        myRequestedColumns = std::max(1, columns);
     }
 
     const ASCIIArt::array_char_t &ASCIIArt::getCharacters(const unsigned char *address)
@@ -77,29 +77,44 @@ namespace na2
             std::fill(row.begin(), row.end(), Blocks());
         }
 
-        const int linesPerRow = 8 / myRows;
-        const int linesPerQuadrant = linesPerRow / 2;
+        // Distribute the 8 scanlines across 2 * myRows half-rows (capacity 4 each),
+        // matching how decodeByte() distributes 7 pixels across 2 * myColumns half-columns.
+        int available = 4;
+        int row = 0;
+        int quadrant = 0; // 0 = top, 1 = bottom
 
-        // 8 lines per text character
         for (size_t i = 0; i < 8; ++i)
         {
             const int offset = 0x0400 * i;
             // group color bit is ignored
             const unsigned char value = (*(address + offset)) & 0x7f;
 
-            const int row = i / linesPerRow;
-            const int lineInRow = i % linesPerRow;
-            const int quadrant = lineInRow / linesPerQuadrant;
-            const int base = quadrant * 2;
-
             const std::vector<Blocks> &decoded = myBlocks[value];
 
-            for (size_t col = 0; col < myColumns; ++col)
+            int toAllocate = myRows;
+            do
             {
-                Blocks &blocks = myValues[row][col];
-                blocks.add(base + 0, decoded[col][0] * myRows);
-                blocks.add(base + 1, decoded[col][1] * myRows);
-            }
+                const int here = std::min(available, toAllocate);
+                const int base = quadrant * 2;
+                for (size_t col = 0; col < myColumns; ++col)
+                {
+                    Blocks &blocks = myValues[row][col];
+                    blocks.add(base + 0, decoded[col][0] * here);
+                    blocks.add(base + 1, decoded[col][1] * here);
+                }
+                toAllocate -= here;
+                available -= here;
+                if (available == 0)
+                {
+                    available = 4;
+                    ++quadrant;
+                    if (quadrant == 2)
+                    {
+                        quadrant = 0;
+                        ++row;
+                    }
+                }
+            } while (toAllocate > 0);
         }
 
         return myValues;
@@ -117,15 +132,15 @@ namespace na2
 
         for (size_t j = 0; j < 7; ++j)
         {
-            int to_allocate = each;
+            int toAllocate = each;
             do
             {
-                const int here = std::min(available, to_allocate);
+                const int here = std::min(available, toAllocate);
                 if (value & (1 << j))
                 {
                     decoded[col].add(pos, here);
                 }
-                to_allocate -= here;
+                toAllocate -= here;
                 available -= here;
                 if (available == 0)
                 {
@@ -138,7 +153,7 @@ namespace na2
                         ++col;
                     }
                 }
-            } while (to_allocate > 0);
+            } while (toAllocate > 0);
         }
 
         return decoded;

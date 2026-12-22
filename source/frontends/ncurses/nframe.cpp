@@ -116,7 +116,7 @@ namespace na2
         // with 80 column text only even factors are possible
         const int step = myEvenColumns ? 2 : 1;
         const int lowest = step;
-        int highest = std::min(7, myMaxColFactor);
+        int highest = myMaxColFactor;
         if (myEvenColumns)
         {
             highest = std::max(2, highest & ~1);
@@ -138,19 +138,9 @@ namespace na2
         int rows, columns;
         myAsciiArt->getRequestedSize(rows, columns);
 
-        const int highest = std::min(4, myMaxRowFactor);
-
-        // start from what is on screen (1, 2, 4)
-        while (rows > highest && rows > 1)
-        {
-            rows /= 2;
-        }
-
-        const int newRows = x > 0 ? rows * 2 : rows / 2;
-        if (newRows >= 1 && newRows <= highest)
-        {
-            rows = newRows;
-        }
+        // start from what is on screen, then move by one visible step
+        rows = std::max(1, std::min(myMaxRowFactor, rows));
+        rows = std::max(1, std::min(myMaxRowFactor, rows + x));
 
         myAsciiArt->setRequestedSize(rows, columns);
     }
