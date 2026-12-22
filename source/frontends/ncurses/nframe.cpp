@@ -54,6 +54,7 @@ namespace na2
 
             noecho();
             cbreak();
+            timeout(0);
             set_escdelay(0);
 
             // make sure this happens when ncurses is indeed initialised
@@ -156,58 +157,62 @@ namespace na2
 
     void NFrame::ToggleFullscreen()
     {
-        ForceInit(myRows, myColumns, !myFullscreen);
+        myFullscreen = !myFullscreen;
     }
 
     void NFrame::ReInit()
     {
-        ForceInit(myRows, myColumns, myFullscreen);
+        ForceInit(myRows, myColumns);
     }
 
-    void NFrame::ForceInit(int rows, int columns, bool fullScreen)
+    void NFrame::ForceInit(int rows, int columns)
     {
         InitialiseNCurses();
-        myNCurses->allclear();
+        const bool hadFrame = static_cast<bool>(myFrame);
 
         myRows = rows;
         myColumns = columns;
-        myFullscreen = fullScreen;
 
+        constexpr int statusHeight = 8;
+        const int frameHeight = 1 + myRows + 1;
         const int width = 1 + myColumns + 1;
         const int left = std::max(0, (COLS - width) / 2);
 
-        myFrame.reset(newwin(1 + myRows + 1, width, 0, left), delwin);
+        myFrame.reset(newwin(frameHeight, width, 0, left), delwin);
+        if (hadFrame || myFrame)
+        {
+            myNCurses->allclear();
+        }
+
         if (!myFrame)
         {
             // terminal too small; skip drawing until the next resize
             myStatus.reset();
             return;
         }
+
         box(myFrame.get(), 0, 0);
         wtimeout(myFrame.get(), 0);
         keypad(myFrame.get(), true);
         wrefresh(myFrame.get());
 
-        myExtraRows = 1 + 1; // frame top + frame bottom
-        myExtraCols = 1 + 1; // frame left + frame right
-        if (myFullscreen)
+        // Show the status window whenever it fits below the frame (including fullscreen).
+        if (frameHeight + statusHeight <= LINES)
         {
-            myStatus.reset();
+            myStatus.reset(newwin(statusHeight, width, frameHeight, left), delwin);
+            FrameRefreshStatus(DRAW_LEDS | DRAW_BUTTON_DRIVES | DRAW_DISK_STATUS);
         }
         else
         {
-            const int statusHeight = 8;
-            myStatus.reset(newwin(statusHeight, width, 1 + myRows + 1, left), delwin);
-            FrameRefreshStatus(DRAW_LEDS | DRAW_BUTTON_DRIVES | DRAW_DISK_STATUS);
-            myExtraRows += statusHeight;
+            myStatus.reset();
         }
     }
 
     void NFrame::Init(int rows, int columns)
     {
-        if (myRows != rows || myColumns != columns)
+        if (!myFrame || myRows != rows || myColumns != columns)
         {
-            ForceInit(rows, columns, myFullscreen);
+            ForceInit(rows, columns);
         }
     }
 
@@ -246,8 +251,9 @@ namespace na2
         int rowFactor, colFactor;
         myAsciiArt->getRequestedSize(rowFactor, colFactor);
 
-        const int maxRowFactor = std::max(1, (LINES - myExtraRows) / 24);
-        const int maxColFactor = std::max(1, (COLS - myExtraCols) / 40);
+        constexpr int frameBorder = 2; // top+bottom or left+right
+        const int maxRowFactor = std::max(1, (LINES - frameBorder) / 24);
+        const int maxColFactor = std::max(1, (COLS - frameBorder) / 40);
         myMaxRowFactor = maxRowFactor;
         myMaxColFactor = maxColFactor;
         // 80 column text (also in mixed mode): each character gets half of a cell,

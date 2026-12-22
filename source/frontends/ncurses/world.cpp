@@ -61,7 +61,13 @@ namespace na2
         WINDOW *window = frame.GetWindow();
         if (!window)
         {
-            return ERR;
+            // Fall back to stdscr so KEY_RESIZE and F4 still work when myFrame is null.
+            // In headless mode ncurses is not initialised, so stdscr is null.
+            window = stdscr;
+            if (!window)
+            {
+                return ERR;
+            }
         }
 
         const int inch = wgetch(window);

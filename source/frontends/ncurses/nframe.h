@@ -42,9 +42,6 @@ namespace na2
 
         bool myFullscreen;
 
-        int myExtraRows = 0;
-        int myExtraCols = 0;
-
         // limits of the last presented screen, used by ChangeRows() and ChangeColumns()
         int myMaxRowFactor = 1;
         int myMaxColFactor = 1;
@@ -80,7 +77,7 @@ namespace na2
         void UpdateDHiResCell(Video &, int x, int y, int offset);
 
         void InitialiseNCurses();
-        void ForceInit(int rows, int columns, bool fullScreen);
+        void ForceInit(int rows, int columns);
     };
 
 } // namespace na2
