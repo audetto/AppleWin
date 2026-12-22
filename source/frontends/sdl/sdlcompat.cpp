@@ -92,7 +92,7 @@ namespace sa2
 
             SDL_PropertiesID props = SDL_CreateProperties();
             SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window);
-            SDL_SetBooleanProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, true);
+            SDL_SetNumberProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, 1);
             if (index >= 0)
             {
                 SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GetRenderDriver(index));
@@ -121,9 +121,8 @@ namespace sa2
         bool convertAudio(
             const SDL_AudioSpec &wavSpec, const Uint8 *wavBuffer, const Uint32 wavLength, std::vector<int8_t> &output)
         {
-            const SDL_AudioFormat format = sizeof(int8_t) == 1 ? AUDIO_S8 : AUDIO_S16SYS;
-
-            const SDL_AudioSpec dstSpec = {format, wavSpec.channels, wavSpec.freq};
+            // mono, as in the SDL2 implementation
+            const SDL_AudioSpec dstSpec = {AUDIO_S8, 1, wavSpec.freq};
             Uint8 *dstData = nullptr;
             int dstLen = 0;
             const bool ok = SDL_ConvertAudioSamples(&wavSpec, wavBuffer, wavLength, &dstSpec, &dstData, &dstLen);

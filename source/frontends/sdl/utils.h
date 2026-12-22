@@ -16,7 +16,10 @@ namespace sa2
         std::ostream &os, const std::shared_ptr<SDL_Renderer> &ren, const PixelFormat_t pixelFormat,
         const int selectedDriver);
 
-    bool show_yes_no_dialog(const std::shared_ptr<SDL_Window> &win, const std::string &title, const std::string &text);
+    // uType: MB_OK or MB_YESNO, optionally with an icon (MB_ICONSTOP, MB_ICONWARNING).
+    // Returns IDOK, IDYES or IDNO.
+    int showMessageBox(
+        const std::shared_ptr<SDL_Window> &win, const std::string &title, const std::string &text, unsigned int uType);
 
     std::string decorateSDLError(const std::string &prefix);
 

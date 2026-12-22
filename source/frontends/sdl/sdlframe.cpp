@@ -261,9 +261,10 @@ namespace sa2
         // tabs do not render properly
         std::string s(lpText);
         std::replace(s.begin(), s.end(), '\t', ' ');
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, lpCaption, s.c_str(), nullptr);
+
+        const int result = showMessageBox(myWindow, lpCaption, s, uType);
         ResetSpeed();
-        return IDOK;
+        return result;
     }
 
     void SDLFrame::ProcessSingleEvent(const SDL_Event &e, bool &quit)
@@ -764,7 +765,7 @@ namespace sa2
         const std::string &pathname = Snapshot_GetPathname();
         const std::string message = "Do you want to save the state to: " + pathname + "?";
         SoundCore_SetFade(FADE_OUT);
-        if (show_yes_no_dialog(myWindow, "Save state", message))
+        if (showMessageBox(myWindow, "Save state", message, MB_YESNO | MB_ICONQUESTION) == IDYES)
         {
             Snapshot_SaveState();
         }
