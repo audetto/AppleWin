@@ -110,6 +110,12 @@ namespace na2
 
     void NFrame::ChangeColumns(const int x)
     {
+        if (myFullscreen)
+        {
+            // fullscreen always uses the largest size, the request would have no effect
+            return;
+        }
+
         int rows, columns;
         myAsciiArt->getRequestedSize(rows, columns);
 
@@ -135,6 +141,12 @@ namespace na2
 
     void NFrame::ChangeRows(const int x)
     {
+        if (myFullscreen)
+        {
+            // fullscreen always uses the largest size, the request would have no effect
+            return;
+        }
+
         int rows, columns;
         myAsciiArt->getRequestedSize(rows, columns);
 
@@ -246,51 +258,34 @@ namespace na2
         const int maxColFactor = std::max(1, (COLS - frameBorder) / 40);
         myMaxRowFactor = maxRowFactor;
         myMaxColFactor = maxColFactor;
-        // 80 column text (also in mixed mode): each character gets half of a cell,
-        // so the column factor must be even. Double lo-res will need the same rule
-        // (it is fixed at 1x2 below until it is implemented).
+        // 80 column text (also in mixed mode) and double hi-res / lo-res: each pixel or
+        // character gets half of a cell, so the column factor must be even.
         myEvenColumns =
             video.VideoGetSW80COL() && (video.VideoGetSWTEXT() || video.VideoGetSWMIXED() || video.VideoGetSWDHIRES());
 
-        if (!video.VideoGetSWTEXT() && video.VideoGetSWDHIRES() && video.VideoGetSW80COL())
+        if (myFullscreen)
         {
-            // double hi-res and double lo-res: not supported
-            rowFactor = 1;
-            colFactor = 2;
-            if (video.VideoGetSWHIRES())
-            {
-                update = &NFrame::UpdateDHiResCell;
-            }
-            else
-            {
-                update = &NFrame::UpdateDLoResCell;
-            }
+            rowFactor = maxRowFactor;
+            colFactor = maxColFactor;
         }
         else
         {
-            if (myFullscreen)
-            {
-                rowFactor = maxRowFactor;
-                colFactor = maxColFactor;
-            }
-            else
-            {
-                rowFactor = std::min(maxRowFactor, rowFactor);
-                colFactor = std::min(maxColFactor, colFactor);
-            }
+            rowFactor = std::min(maxRowFactor, rowFactor);
+            colFactor = std::min(maxColFactor, colFactor);
+        }
 
-            if (video.VideoGetSWTEXT())
-            {
-                update = video.VideoGetSW80COL() ? &NFrame::Update80ColCell : &NFrame::Update40ColCell;
-            }
-            else if (video.VideoGetSWHIRES())
-            {
-                update = &NFrame::UpdateHiResCell;
-            }
-            else
-            {
-                update = &NFrame::UpdateLoResCell;
-            }
+        if (video.VideoGetSWTEXT())
+        {
+            update = video.VideoGetSW80COL() ? &NFrame::Update80ColCell : &NFrame::Update40ColCell;
+        }
+        else if (video.VideoGetSWDHIRES() && video.VideoGetSW80COL())
+        {
+            // double hi-res and double lo-res are not implemented yet: they draw nothing
+            update = video.VideoGetSWHIRES() ? &NFrame::UpdateDHiResCell : &NFrame::UpdateDLoResCell;
+        }
+        else
+        {
+            update = video.VideoGetSWHIRES() ? &NFrame::UpdateHiResCell : &NFrame::UpdateLoResCell;
         }
 
         if (myEvenColumns)
