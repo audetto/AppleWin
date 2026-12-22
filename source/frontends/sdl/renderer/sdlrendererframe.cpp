@@ -55,6 +55,10 @@ namespace sa2
         myTexture.reset(
             SDL_CreateTexture(myRenderer.get(), ourPixelFormat, SDL_TEXTUREACCESS_STATIC, width, height),
             SDL_DestroyTexture);
+        if (!myTexture)
+        {
+            throw std::runtime_error(decorateSDLError("SDL_CreateTexture"));
+        }
 
         myRect.x = video.GetFrameBufferBorderWidth();
         myRect.y = video.GetFrameBufferBorderHeight();
