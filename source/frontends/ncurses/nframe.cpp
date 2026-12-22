@@ -494,14 +494,29 @@ namespace na2
         WINDOW *win = myFrame.get();
 
         wcolor_set(win, pair, NULL);
-        // repeat the block to fill each cell
+        // a cell holds two pixels: foreground on top, background below.
+        // The top rowF / 2 rows are solid foreground, the bottom rowF / 2 rows solid background,
+        // and with an odd rowF the middle row is split in half.
         int rowF, colF;
         GetCellFactors(rowF, colF);
         for (int i = 0; i < rowF; ++i)
         {
+            const char *block;
+            if (2 * i + 1 < rowF)
+            {
+                block = "\u2588"; // full block: foreground
+            }
+            else if (2 * i + 1 == rowF)
+            {
+                block = "\u2580"; // upper half: foreground over background
+            }
+            else
+            {
+                block = " "; // background
+            }
             for (int j = 0; j < colF; ++j)
             {
-                mvwaddstr(win, 1 + rowF * y + i, 1 + colF * x + j, "\u2580");
+                mvwaddstr(win, 1 + rowF * y + i, 1 + colF * x + j, block);
             }
         }
         wcolor_set(win, 0, NULL);
