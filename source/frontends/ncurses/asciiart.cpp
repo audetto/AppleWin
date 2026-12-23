@@ -1,12 +1,11 @@
 #include "frontends/ncurses/asciiart.h"
 
 #include <cfloat>
-#include <memory>
 
 namespace na2
 {
 
-    ASCIIArt::Unicode::Unicode(const char *aC, Blocks aValues)
+    ASCIIArt::Unicode::Unicode(wchar_t aC, Blocks aValues)
         : c(aC)
         , values(aValues)
     {
@@ -19,13 +18,13 @@ namespace na2
         , myColumns(0)
     {
         // clang-format off
-        myGlyphs.push_back(Unicode("\u2580", {PPQ, PPQ,   0,   0}));  // top half
-        myGlyphs.push_back(Unicode("\u258C", {PPQ,   0, PPQ,   0}));  // left half
-        myGlyphs.push_back(Unicode("\u2596", {  0,   0, PPQ,   0}));  // lower left
-        myGlyphs.push_back(Unicode("\u2597", {  0,   0,   0, PPQ}));  // lower right
-        myGlyphs.push_back(Unicode("\u2598", {PPQ,   0,   0,   0}));  // top left
-        myGlyphs.push_back(Unicode("\u259A", {PPQ,   0,   0, PPQ}));  // diagonal
-        myGlyphs.push_back(Unicode("\u259D", {  0, PPQ,   0,   0}));  // top right
+        myGlyphs.push_back(Unicode(L'\u2580', {PPQ, PPQ,   0,   0}));  // top half
+        myGlyphs.push_back(Unicode(L'\u258C', {PPQ,   0, PPQ,   0}));  // left half
+        myGlyphs.push_back(Unicode(L'\u2596', {  0,   0, PPQ,   0}));  // lower left
+        myGlyphs.push_back(Unicode(L'\u2597', {  0,   0,   0, PPQ}));  // lower right
+        myGlyphs.push_back(Unicode(L'\u2598', {PPQ,   0,   0,   0}));  // top left
+        myGlyphs.push_back(Unicode(L'\u259A', {PPQ,   0,   0, PPQ}));  // diagonal
+        myGlyphs.push_back(Unicode(L'\u259D', {  0, PPQ,   0,   0}));  // top right
         // clang-format on
 
         myBlocks.resize(128);
@@ -33,10 +32,10 @@ namespace na2
         init(1, 1); // normal size
     }
 
-    void ASCIIArt::getSize(int &rows, int &columns) const
+    void ASCIIArt::getRequestedSize(int &rows, int &columns) const
     {
-        rows = myRows;
-        columns = myColumns;
+        rows = myRequestedRows;
+        columns = myRequestedColumns;
     }
 
     void ASCIIArt::init(const int rows, const int columns)
@@ -59,18 +58,10 @@ namespace na2
         }
     }
 
-    void ASCIIArt::changeColumns(const int x)
+    void ASCIIArt::setRequestedSize(const int rows, const int columns)
     {
-        int newColumns = myColumns + x;
-        newColumns = std::max(1, std::min(7, newColumns));
-        init(myRows, newColumns);
-    }
-
-    void ASCIIArt::changeRows(const int x)
-    {
-        int newRows = x > 0 ? myRows * 2 : myRows / 2;
-        newRows = std::max(1, std::min(4, newRows));
-        init(newRows, myColumns);
+        myRequestedRows = std::max(1, rows);
+        myRequestedColumns = std::max(1, columns);
     }
 
     const ASCIIArt::array_char_t &ASCIIArt::getCharacters(const unsigned char *address)
@@ -86,29 +77,44 @@ namespace na2
             std::fill(row.begin(), row.end(), Blocks());
         }
 
-        const int linesPerRow = 8 / myRows;
-        const int linesPerQuadrant = linesPerRow / 2;
+        // Distribute the 8 scanlines across 2 * myRows half-rows (capacity 4 each),
+        // matching how decodeByte() distributes 7 pixels across 2 * myColumns half-columns.
+        int available = 4;
+        int row = 0;
+        int quadrant = 0; // 0 = top, 1 = bottom
 
-        // 8 lines per text character
         for (size_t i = 0; i < 8; ++i)
         {
             const int offset = 0x0400 * i;
             // group color bit is ignored
             const unsigned char value = (*(address + offset)) & 0x7f;
 
-            const int row = i / linesPerRow;
-            const int lineInRow = i % linesPerRow;
-            const int quadrant = lineInRow / linesPerQuadrant;
-            const int base = quadrant * 2;
-
             const std::vector<Blocks> &decoded = myBlocks[value];
 
-            for (size_t col = 0; col < myColumns; ++col)
+            int toAllocate = myRows;
+            do
             {
-                Blocks &blocks = myValues[row][col];
-                blocks.add(base + 0, decoded[col][0] * myRows);
-                blocks.add(base + 1, decoded[col][1] * myRows);
-            }
+                const int here = std::min(available, toAllocate);
+                const int base = quadrant * 2;
+                for (size_t col = 0; col < myColumns; ++col)
+                {
+                    Blocks &blocks = myValues[row][col];
+                    blocks.add(base + 0, decoded[col][0] * here);
+                    blocks.add(base + 1, decoded[col][1] * here);
+                }
+                toAllocate -= here;
+                available -= here;
+                if (available == 0)
+                {
+                    available = 4;
+                    ++quadrant;
+                    if (quadrant == 2)
+                    {
+                        quadrant = 0;
+                        ++row;
+                    }
+                }
+            } while (toAllocate > 0);
         }
 
         return myValues;
@@ -126,15 +132,15 @@ namespace na2
 
         for (size_t j = 0; j < 7; ++j)
         {
-            int to_allocate = each;
+            int toAllocate = each;
             do
             {
-                const int here = std::min(available, to_allocate);
+                const int here = std::min(available, toAllocate);
                 if (value & (1 << j))
                 {
                     decoded[col].add(pos, here);
                 }
-                to_allocate -= here;
+                toAllocate -= here;
                 available -= here;
                 if (available == 0)
                 {
@@ -147,7 +153,7 @@ namespace na2
                         ++col;
                     }
                 }
-            } while (to_allocate > 0);
+            } while (toAllocate > 0);
         }
 
         return decoded;

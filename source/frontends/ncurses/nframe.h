@@ -4,7 +4,6 @@
 #include "frontends/ncurses/ncurses_safe.h"
 
 #include <memory>
-#include <string>
 
 namespace na2
 {
@@ -43,8 +42,10 @@ namespace na2
 
         bool myFullscreen;
 
-        int myExtraRows = 0;
-        int myExtraCols = 0;
+        // limits of the last presented screen, used by ChangeRows() and ChangeColumns()
+        int myMaxRowFactor = 1;
+        int myMaxColFactor = 1;
+        bool myEvenColumns = false;
 
         int myRows = -1;
         int myColumns = -1;
@@ -56,24 +57,27 @@ namespace na2
         std::shared_ptr<ASCIIArt> myAsciiArt;
         std::shared_ptr<NCurses> myNCurses;
 
-        LPBYTE myTextBank1; // Aux
-        LPBYTE myTextBank0; // Main
-        LPBYTE myHiresBank1;
-        LPBYTE myHiresBank0;
+        LPBYTE myTextBank1 = nullptr; // Aux
+        LPBYTE myTextBank0 = nullptr; // Main
+        LPBYTE myHiresBank1 = nullptr;
+        LPBYTE myHiresBank0 = nullptr;
 
         void VideoUpdateFlash();
 
         chtype MapCharacter(Video &video, BYTE ch);
 
-        bool Update40ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset);
-        bool Update80ColCell(Video &video, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateDLoResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
-        bool UpdateDHiResCell(Video &, int x, int y, int xpixel, int ypixel, int offset);
+        // scale of the current window: each Apple II text cell is rowF x colF characters
+        void GetCellFactors(int &rowF, int &colF) const;
+
+        void Update40ColCell(Video &video, int x, int y, int offset);
+        void Update80ColCell(Video &video, int x, int y, int offset);
+        void UpdateLoResCell(Video &, int x, int y, int offset);
+        void UpdateDLoResCell(Video &, int x, int y, int offset);
+        void UpdateHiResCell(Video &, int x, int y, int offset);
+        void UpdateDHiResCell(Video &, int x, int y, int offset);
 
         void InitialiseNCurses();
-        void ForceInit(int rows, int columns, bool fullScreen);
+        void ForceInit(int rows, int columns);
     };
 
 } // namespace na2
