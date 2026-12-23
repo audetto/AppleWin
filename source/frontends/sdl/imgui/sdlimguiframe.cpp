@@ -82,7 +82,6 @@ namespace sa2
             throw std::runtime_error(decorateSDLError("SDL_GL_CreateContext"));
         }
 
-        SDL_GL_MakeCurrent(myWindow.get(), myGLContext);
         SetGLSynchronisation(options); // must be called after GL initialisation
 
         // Setup Platform/Renderer backends
@@ -125,8 +124,18 @@ namespace sa2
 
         ImGui::StyleColorsDark();
 
-        ImGui_ImplSDLX_InitForOpenGL(myWindow.get(), myGLContext);
-        ImGui_ImplOpenGL3_Init();
+        if (!ImGui_ImplSDLX_InitForOpenGL(myWindow.get(), myGLContext))
+        {
+            ImGui::DestroyContext();
+            throw std::runtime_error("ImGui_ImplSDL_InitForOpenGL failed");
+        }
+
+        if (!ImGui_ImplOpenGL3_Init())
+        {
+            ImGui_ImplSDLX_Shutdown();
+            ImGui::DestroyContext();
+            throw std::runtime_error("ImGui_ImplOpenGL3_Init failed (check the GL_* lines above)");
+        }
 
         myDeadTopZone = 0;
         myTexture = 0;

@@ -60,6 +60,11 @@ Audio works reasonably well, using AppleWin adaptive algorithm.
 There is a command line argument to customise the SDL audio buffer: ``--audio-buffer 46``.
 AppleWin target is between 92 and 185 ms, so any number above 90 will risk numerous underruns. It can be as small as 1, but it will probably put pressure on the host scheduling.
 
+The value is rounded up to a power of two number of samples (at 44.1 kHz: 1-11 ms: 512, 12-23 ms: 1024, 24-46 ms: 2048, 47-92 ms: 4096).
+The audio server may then grant a different size (PulseAudio typically gives less).
+
+``--audio-device`` selects the output device by name: the available devices are listed at startup. With SDL2 the device name is only shown if it was selected.
+
 Use ``Ctrl-F1`` during emulation to have an idea of the size of the audio queue
 
 ```
@@ -72,17 +77,16 @@ Channels: 1, buffer:   9760,   110.66 ms, underruns:          1
 
 At the end of the run, it will print stats about timings:
 ```
-Video refresh rate: 60 Hz, 16.67 ms
-Global:  total =    7789.16 ms, mean =    7789.16 ms, std =       0.00 ms, n =      1
-Events:  total =      22.42 ms, mean =       0.05 ms, std =       0.17 ms, n =    471
-Texture: total =     113.32 ms, mean =       0.24 ms, std =       0.06 ms, n =    471
-Screen:  total =    7624.87 ms, mean =      16.19 ms, std =       1.66 ms, n =    471
-CPU:     total =     647.21 ms, mean =       1.34 ms, std =       0.48 ms, n =    484
+Video refresh rate: 59.95 Hz, 16.68 ms
+Global:  total =    3609.10 ms, mean =    3609.10 ms, std =       0.00 ms, n =      1
+Frame:   total =    3595.66 ms, mean =       5.51 ms, std =       7.73 ms, n =    653
+Screen:  total =    3229.41 ms, mean =       4.95 ms, std =       7.12 ms, n =    653
+CPU:     total =     365.92 ms, mean =       0.56 ms, std =       0.68 ms, n =    653
 ```
 
-- ``events``: SDL events and audio
-- ``texture``: ``SDL_UpdateTexture``
-- ``screen``: ``SDL_RenderCopyEx`` and ``SDL_RenderPresent`` (this includes ``vsync``)
+- ``video refresh rate``: of the display the window is on (SDL2 only reports whole Hz)
+- ``frame``: one iteration of the main loop
+- ``screen``: drawing and presenting the screen (this includes ``vsync``)
 - ``cpu``: AW's code
 
 ## Debugging

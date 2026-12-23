@@ -53,7 +53,7 @@ namespace sa2
         }
 
         myTexture.reset(
-            SDL_CreateTexture(myRenderer.get(), ourPixelFormat, SDL_TEXTUREACCESS_STATIC, width, height),
+            SDL_CreateTexture(myRenderer.get(), ourPixelFormat, SDL_TEXTUREACCESS_STREAMING, width, height),
             SDL_DestroyTexture);
         if (!myTexture)
         {

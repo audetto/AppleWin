@@ -119,8 +119,13 @@ namespace
             return quit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
         }
 
-        void end()
+        void end(const bool printStats)
         {
+            if (!printStats)
+            {
+                return;
+            }
+
             myGlobal.toc();
 
             std::cerr << "Global:  " << myGlobal << std::endl;
@@ -241,7 +246,8 @@ extern "C"
         AppState *state = static_cast<AppState *>(appstate);
         if (state)
         {
-            state->end();
+            // the timings are not meaningful after a failure
+            state->end(result == SDL_APP_SUCCESS);
             delete state;
         }
     }
