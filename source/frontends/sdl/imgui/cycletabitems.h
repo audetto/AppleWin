@@ -17,8 +17,8 @@ namespace sa2
 
     private:
         size_t myNumberOfTabs = 0;
-        size_t mySelectedTab;
-        size_t myTabID;
+        size_t mySelectedTab = 0;
+        size_t myTabID = 0;
         std::optional<size_t> myNextToSelect;
     };
 

@@ -18,10 +18,17 @@ class FrameBase;
 namespace sa2
 {
 
+    // a value which is not in the map (e.g. from a loaded snapshot) must not throw in the middle of a frame
+    template <typename T> std::string getNameOrUnknown(const std::map<T, std::string> &values, const T value)
+    {
+        const auto it = values.find(value);
+        return it != values.end() ? it->second : "Unknown (" + std::to_string(static_cast<int>(value)) + ")";
+    }
+
     template <typename T, typename A>
     void comboIterator1(const char *label, const T current, const std::map<T, std::string> &values, const A action)
     {
-        if (ImGui::BeginCombo(label, values.at(current).c_str()))
+        if (ImGui::BeginCombo(label, getNameOrUnknown(values, current).c_str()))
         {
             for (const auto &it : values)
             {
@@ -67,9 +74,9 @@ namespace sa2
     }
 
     std::string getCardName(SS_CARDTYPE card);
-    const std::string &getCPUName(eCpuType cpu);
-    const std::string &getAppModeName(AppMode_e mode);
-    const std::string &getDiskStatusName(Disk_Status_e status);
+    std::string getCPUName(eCpuType cpu);
+    std::string getAppModeName(AppMode_e mode);
+    std::string getDiskStatusName(Disk_Status_e status);
 
     std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot);
     std::vector<SS_CARDTYPE> getExpansionCards();
