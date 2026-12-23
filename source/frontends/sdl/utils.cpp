@@ -47,7 +47,7 @@ namespace sa2
         const int iscapture = 0;
 
 #if SDL_VERSION_ATLEAST(3, 0, 0)
-        // not relevant in SDL3
+        // the default device name is not available in SDL3
 #elif SDL_VERSION_ATLEAST(2, 24, 0)
         char *defaultDevice = nullptr;
         SDL_AudioSpec spec;
@@ -69,6 +69,14 @@ namespace sa2
         {
             os << INDENT << SDL_GetAudioDeviceName(i, iscapture) << std::endl;
         }
+#else
+        int count = 0;
+        SDL_AudioDeviceID *devices = SDL_GetAudioPlaybackDevices(&count);
+        for (int i = 0; devices && i < count; ++i)
+        {
+            os << INDENT << SDL_GetAudioDeviceName(devices[i]) << std::endl;
+        }
+        SDL_free(devices);
 #endif
     }
 

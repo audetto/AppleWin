@@ -37,6 +37,25 @@ namespace
         return k;
     }
 
+#if SDL_VERSION_ATLEAST(3, 0, 0)
+    SDL_AudioDeviceID findPlaybackDevice(const char *name)
+    {
+        int count = 0;
+        SDL_AudioDeviceID *devices = SDL_GetAudioPlaybackDevices(&count);
+        SDL_AudioDeviceID found = 0;
+        for (int i = 0; devices && i < count && !found; ++i)
+        {
+            const char *deviceName = SDL_GetAudioDeviceName(devices[i]);
+            if (deviceName && !strcmp(deviceName, name))
+            {
+                found = devices[i];
+            }
+        }
+        SDL_free(devices);
+        return found;
+    }
+#endif
+
     class DirectSoundGenerator : public LinuxSoundBuffer
     {
     public:
@@ -60,6 +79,7 @@ namespace
         static void staticAudioCallback3(
             void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount);
         std::shared_ptr<SDL_AudioStream> myAudioStream;
+        std::vector<uint8_t> myCallbackBuffer;
 #endif
 
         std::vector<uint8_t> myMixerBuffer;
@@ -79,13 +99,11 @@ namespace
     {
         if (additionalAmount > 0)
         {
-            Uint8 *data = SDL_stack_alloc(Uint8, additionalAmount);
-            if (data)
-            {
-                staticAudioCallback2(userdata, data, additionalAmount);
-                SDL_PutAudioStreamData(stream, data, additionalAmount);
-                SDL_stack_free(data);
-            }
+            // the buffer only allocates if it needs to grow
+            DirectSoundGenerator *generator = static_cast<DirectSoundGenerator *>(userdata);
+            generator->myCallbackBuffer.resize(additionalAmount);
+            generator->audioCallback2(generator->myCallbackBuffer.data(), additionalAmount);
+            SDL_PutAudioStreamData(stream, generator->myCallbackBuffer.data(), additionalAmount);
         }
     }
 #endif
@@ -134,19 +152,46 @@ namespace
     {
         SDL_zero(myAudioSpec);
 
+        // the audio callback must not allocate in the common case
+        myMixerBuffer.reserve(dwBufferSize);
+
 #if SDL_VERSION_ATLEAST(3, 0, 0)
         myAudioSpec.freq = mySampleRate;
         myAudioSpec.format = AUDIO_S16LSB;
         myAudioSpec.channels = myChannels;
+
+        SDL_AudioDeviceID deviceId = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+        if (deviceName)
+        {
+            deviceId = findPlaybackDevice(deviceName);
+            if (!deviceId)
+            {
+                throw std::runtime_error(std::string("Audio device not found: ") + deviceName);
+            }
+        }
+
+        // the hint is read when the device is opened
+        if (ms > 0)
+        {
+            const size_t frames = std::min<size_t>(MAX_SAMPLES, nextPowerOf2(mySampleRate * ms / 1000));
+            SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, std::to_string(frames).c_str());
+        }
+
         myAudioStream.reset(
-            SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &myAudioSpec, staticAudioCallback3, this),
-            SDL_DestroyAudioStream);
+            SDL_OpenAudioDeviceStream(deviceId, &myAudioSpec, staticAudioCallback3, this), SDL_DestroyAudioStream);
 
         if (myAudioStream)
         {
             myAudioDevice = SDL_GetAudioStreamDevice(myAudioStream.get());
             myBytesPerSecond = getBytesPerSecond(myAudioSpec);
             mySilence = SDL_GetSilenceValueForFormat(myAudioSpec.format);
+
+            SDL_AudioSpec deviceSpec;
+            int sampleFrames = 0;
+            SDL_GetAudioDeviceFormat(myAudioDevice, &deviceSpec, &sampleFrames);
+            const char *name = SDL_GetAudioDeviceName(myAudioDevice);
+            std::cerr << "Audio [" << pszVoiceName << "]: " << (name ? name : "<unknown>") << ", " << mySampleRate
+                      << " Hz, " << myChannels << " ch, buffer " << sampleFrames << " samples" << std::endl;
         }
         else
         {
@@ -170,6 +215,10 @@ namespace
         {
             myBytesPerSecond = getBytesPerSecond(myAudioSpec);
             mySilence = myAudioSpec.silence;
+
+            std::cerr << "Audio [" << pszVoiceName << "]: " << (deviceName ? deviceName : "<default>") << ", "
+                      << myAudioSpec.freq << " Hz, " << int(myAudioSpec.channels) << " ch, buffer "
+                      << myAudioSpec.samples << " samples" << std::endl;
         }
         else
         {
@@ -181,7 +230,13 @@ namespace
     DirectSoundGenerator::~DirectSoundGenerator()
     {
         activeSoundGenerators.erase(this);
+#if SDL_VERSION_ATLEAST(3, 0, 0)
+        // destroying the stream also closes the device
+        // and it must happen before the members used by the callback are destroyed
+        myAudioStream.reset();
+#else
         SDL_CloseAudioDevice(myAudioDevice);
+#endif
     }
 
     HRESULT DirectSoundGenerator::Stop()
