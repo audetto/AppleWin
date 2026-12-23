@@ -32,6 +32,8 @@ namespace na2
             if (rc < 0)
             {
                 LogFileOutput("Input: failed to init libevdev (%s): %s\n", strerror(-rc), device.c_str());
+                close(myFD);
+                myFD = -1;
             }
             else
             {

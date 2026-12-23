@@ -1,7 +1,7 @@
 #include "frontends/ncurses/world.h"
 #include "StdAfx.h"
 
-#include <signal.h>
+#include <csignal>
 
 #include "linux/keyboardbuffer.h"
 
