@@ -42,17 +42,11 @@ namespace sa2
             return interval;
         }
 
-        const SDL_DisplayMode *getCurrentDisplayMode(SDL_DisplayMode &)
+        double getRefreshRate(SDL_Window *window)
         {
-            int count = 0;
-            SDL_DisplayID *displays = SDL_GetDisplays(&count);
-            if (!displays)
-            {
-                throw std::runtime_error(decorateSDLError("SDL_GetDisplays"));
-            }
-            const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(*displays);
-            SDL_free(displays);
-            return mode;
+            const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+            const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
+            return mode ? mode->refresh_rate : 0.0;
         }
 
         void pauseAudioDevice(SDL_AudioDeviceID dev)
@@ -162,13 +156,12 @@ namespace sa2
             return SDL_GL_GetSwapInterval();
         }
 
-        const SDL_DisplayMode *getCurrentDisplayMode(SDL_DisplayMode &dummy)
+        double getRefreshRate(SDL_Window *window)
         {
-            if (SDL_GetCurrentDisplayMode(0, &dummy))
-            {
-                throw std::runtime_error(sa2::decorateSDLError("SDL_GetCurrentDisplayMode"));
-            }
-            return &dummy;
+            // SDL2 only reports an integer rate
+            const int index = std::max(SDL_GetWindowDisplayIndex(window), 0);
+            SDL_DisplayMode mode;
+            return SDL_GetCurrentDisplayMode(index, &mode) == 0 ? mode.refresh_rate : 0.0;
         }
 
         void pauseAudioDevice(SDL_AudioDeviceID dev)
