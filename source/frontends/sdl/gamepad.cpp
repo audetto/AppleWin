@@ -63,7 +63,8 @@ namespace sa2
         {
             throw std::runtime_error(decorateSDLError("SDL_GameControllerOpen"));
         }
-        std::cerr << "SDL Game Controller: " << SDL_GameControllerName(myController.get()) << std::endl;
+        const char *name = SDL_GameControllerName(myController.get());
+        std::cerr << "SDL Game Controller: " << (name ? name : "<unknown>") << std::endl;
 
         myButtonCodes[0] = SDL_CONTROLLER_BUTTON_A;
         myButtonCodes[1] = SDL_CONTROLLER_BUTTON_B;

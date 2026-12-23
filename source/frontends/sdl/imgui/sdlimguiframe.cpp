@@ -64,8 +64,8 @@ namespace sa2
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-        const SDL_WindowFlags windowFlags =
-            (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+        const SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
+                                                              (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
         const common2::Geometry geometry = getGeometryOrDefault(options.geometry);
 
         myWindow.reset(compat::createWindow(g_pAppTitle.c_str(), geometry, windowFlags), SDL_DestroyWindow);
@@ -82,7 +82,6 @@ namespace sa2
             throw std::runtime_error(decorateSDLError("SDL_GL_CreateContext"));
         }
 
-        SDL_GL_MakeCurrent(myWindow.get(), myGLContext);
         SetGLSynchronisation(options); // must be called after GL initialisation
 
         // Setup Platform/Renderer backends
@@ -125,8 +124,18 @@ namespace sa2
 
         ImGui::StyleColorsDark();
 
-        ImGui_ImplSDLX_InitForOpenGL(myWindow.get(), myGLContext);
-        ImGui_ImplOpenGL3_Init();
+        if (!ImGui_ImplSDLX_InitForOpenGL(myWindow.get(), myGLContext))
+        {
+            ImGui::DestroyContext();
+            throw std::runtime_error("ImGui_ImplSDL_InitForOpenGL failed");
+        }
+
+        if (!ImGui_ImplOpenGL3_Init())
+        {
+            ImGui_ImplSDLX_Shutdown();
+            ImGui::DestroyContext();
+            throw std::runtime_error("ImGui_ImplOpenGL3_Init failed (check the GL_* lines above)");
+        }
 
         myDeadTopZone = 0;
         myTexture = 0;
@@ -237,7 +246,21 @@ namespace sa2
         // the debugger (executed via mySettings.show(this)) might call it recursively
         if (!myPresenting)
         {
-            myPresenting = true;
+            // reset the flag on every exit path, including exceptions
+            struct Guard
+            {
+                bool &flag;
+                explicit Guard(bool &f)
+                    : flag(f)
+                {
+                    flag = true;
+                }
+                ~Guard()
+                {
+                    flag = false;
+                }
+            } guard(myPresenting);
+
             ImGui_ImplOpenGL3_NewFrame();
             ImGui_ImplSDLX_NewFrame();
             ImGui::NewFrame();
@@ -255,7 +278,6 @@ namespace sa2
             ClearBackground();
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             SDL_GL_SwapWindow(myWindow.get());
-            myPresenting = false;
         }
     }
 
@@ -265,8 +287,8 @@ namespace sa2
 
         switch (event.type)
         {
+        // SDL_KEYUP and SDL_MOUSEBUTTONUP are always passed on, or the emulator might miss a release
         case SDL_KEYDOWN:
-        case SDL_KEYUP:
         case SDL_TEXTINPUT:
         {
             ImGuiIO &io = ImGui::GetIO();
@@ -277,7 +299,6 @@ namespace sa2
             break;
         }
         case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
         case SDL_MOUSEMOTION:
         {
             ImGuiIO &io = ImGui::GetIO();

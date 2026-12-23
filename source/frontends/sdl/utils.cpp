@@ -1,3 +1,4 @@
+#include "StdAfx.h"
 #include "frontends/sdl/utils.h"
 #include <ostream>
 
@@ -46,7 +47,7 @@ namespace sa2
         const int iscapture = 0;
 
 #if SDL_VERSION_ATLEAST(3, 0, 0)
-        // not relevant in SDL3
+        // the default device name is not available in SDL3
 #elif SDL_VERSION_ATLEAST(2, 24, 0)
         char *defaultDevice = nullptr;
         SDL_AudioSpec spec;
@@ -68,6 +69,14 @@ namespace sa2
         {
             os << INDENT << SDL_GetAudioDeviceName(i, iscapture) << std::endl;
         }
+#else
+        int count = 0;
+        SDL_AudioDeviceID *devices = SDL_GetAudioPlaybackDevices(&count);
+        for (int i = 0; devices && i < count; ++i)
+        {
+            os << INDENT << SDL_GetAudioDeviceName(devices[i]) << std::endl;
+        }
+        SDL_free(devices);
 #endif
     }
 
@@ -116,23 +125,28 @@ namespace sa2
 #endif
     }
 
-    bool show_yes_no_dialog(const std::shared_ptr<SDL_Window> &win, const std::string &title, const std::string &text)
+    int showMessageBox(
+        const std::shared_ptr<SDL_Window> &win, const std::string &title, const std::string &text, unsigned int uType)
     {
-        const SDL_MessageBoxButtonData buttons[] = {
-            {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, "yes"},
-            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 1, "no"},
-        };
+        // button ids are the Windows ones, so they are returned as they are
+        const SDL_MessageBoxButtonData yes = {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, IDYES, "Yes"};
+        const SDL_MessageBoxButtonData no = {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, IDNO, "No"};
+        const SDL_MessageBoxButtonData ok = {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, IDOK, "OK"};
 
-        const SDL_MessageBoxData messageboxdata = {SDL_MESSAGEBOX_INFORMATION, win.get(), title.c_str(), text.c_str(),
-                                                   SDL_arraysize(buttons),     buttons,   nullptr};
+        const bool yesNo = (uType & MB_TYPEMASK) == MB_YESNO;
+        const SDL_MessageBoxButtonData buttons[] = {yesNo ? yes : ok, no};
+        const int numButtons = yesNo ? 2 : 1;
 
-        int buttonid;
-        if (!SA2_OK(SDL_ShowMessageBox(&messageboxdata, &buttonid)))
-        {
-            return false;
-        }
+        const SDL_MessageBoxFlags icon = (uType & MB_ICONMASK) == MB_ICONHAND          ? SDL_MESSAGEBOX_ERROR
+                                         : (uType & MB_ICONMASK) == MB_ICONEXCLAMATION ? SDL_MESSAGEBOX_WARNING
+                                                                                       : SDL_MESSAGEBOX_INFORMATION;
 
-        return buttonid == 0;
+        const SDL_MessageBoxData data = {icon, win.get(), title.c_str(), text.c_str(), numButtons, buttons, nullptr};
+
+        int buttonid = -1;
+        SDL_ShowMessageBox(&data, &buttonid);
+        // buttonid is negative if the dialog is closed or fails
+        return buttonid > 0 ? buttonid : (yesNo ? IDNO : IDOK);
     }
 
     std::string decorateSDLError(const std::string &prefix)

@@ -42,17 +42,11 @@ namespace sa2
             return interval;
         }
 
-        const SDL_DisplayMode *getCurrentDisplayMode(SDL_DisplayMode &)
+        double getRefreshRate(SDL_Window *window)
         {
-            int count = 0;
-            SDL_DisplayID *displays = SDL_GetDisplays(&count);
-            if (!displays)
-            {
-                throw std::runtime_error(decorateSDLError("SDL_GetDisplays"));
-            }
-            const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(*displays);
-            SDL_free(displays);
-            return mode;
+            const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+            const SDL_DisplayMode *mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
+            return mode ? mode->refresh_rate : 0.0;
         }
 
         void pauseAudioDevice(SDL_AudioDeviceID dev)
@@ -92,7 +86,7 @@ namespace sa2
 
             SDL_PropertiesID props = SDL_CreateProperties();
             SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window);
-            SDL_SetBooleanProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, true);
+            SDL_SetNumberProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, 1);
             if (index >= 0)
             {
                 SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GetRenderDriver(index));
@@ -121,9 +115,8 @@ namespace sa2
         bool convertAudio(
             const SDL_AudioSpec &wavSpec, const Uint8 *wavBuffer, const Uint32 wavLength, std::vector<int8_t> &output)
         {
-            const SDL_AudioFormat format = sizeof(int8_t) == 1 ? AUDIO_S8 : AUDIO_S16SYS;
-
-            const SDL_AudioSpec dstSpec = {format, wavSpec.channels, wavSpec.freq};
+            // mono, as in the SDL2 implementation
+            const SDL_AudioSpec dstSpec = {AUDIO_S8, 1, wavSpec.freq};
             Uint8 *dstData = nullptr;
             int dstLen = 0;
             const bool ok = SDL_ConvertAudioSamples(&wavSpec, wavBuffer, wavLength, &dstSpec, &dstData, &dstLen);
@@ -163,13 +156,12 @@ namespace sa2
             return SDL_GL_GetSwapInterval();
         }
 
-        const SDL_DisplayMode *getCurrentDisplayMode(SDL_DisplayMode &dummy)
+        double getRefreshRate(SDL_Window *window)
         {
-            if (SDL_GetCurrentDisplayMode(0, &dummy))
-            {
-                throw std::runtime_error(sa2::decorateSDLError("SDL_GetCurrentDisplayMode"));
-            }
-            return &dummy;
+            // SDL2 only reports an integer rate
+            const int index = std::max(SDL_GetWindowDisplayIndex(window), 0);
+            SDL_DisplayMode mode;
+            return SDL_GetCurrentDisplayMode(index, &mode) == 0 ? mode.refresh_rate : 0.0;
         }
 
         void pauseAudioDevice(SDL_AudioDeviceID dev)

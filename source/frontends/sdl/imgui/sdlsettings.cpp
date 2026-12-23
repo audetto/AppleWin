@@ -388,7 +388,7 @@ namespace sa2
                     size_t dragAndDropDrive;
                     frame->getDragDropSlotAndDrive(dragAndDropSlot, dragAndDropDrive);
 
-                    if (ImGui::BeginTable("Disk2", 13, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+                    if (ImGui::BeginTable("Disk2", 12, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
                     {
                         ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed);
                         ImGui::TableSetupColumn("Drive", ImGuiTableColumnFlags_WidthFixed);
@@ -533,14 +533,15 @@ namespace sa2
                             ImGui::PopID();
                         }
                         ImGui::EndTable();
+                    }
 
-                        myDiskFileDialog.Display();
-                        if (myDiskFileDialog.HasSelected())
-                        {
-                            sa2::processFile(
-                                frame, myDiskFileDialog.GetSelected().string().c_str(), myOpenSlot, myOpenDrive);
-                            myDiskFileDialog.ClearSelected();
-                        }
+                    // outside of the table, which might be clipped while the dialog is open
+                    myDiskFileDialog.Display();
+                    if (myDiskFileDialog.HasSelected())
+                    {
+                        sa2::processFile(
+                            frame, myDiskFileDialog.GetSelected().string().c_str(), myOpenSlot, myOpenDrive);
+                        myDiskFileDialog.ClearSelected();
                     }
                     ImGui::EndTabItem();
                 }
@@ -842,7 +843,9 @@ namespace sa2
 
 #if SDL_VERSION_ATLEAST(3, 0, 0)
             const int sdlVersion = SDL_GetVersion();
-            ImGui::Text("SDL version %d", sdlVersion);
+            ImGui::Text(
+                "SDL version %d.%d.%d", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion),
+                SDL_VERSIONNUM_MICRO(sdlVersion));
 #else
             SDL_version sdl;
             SDL_GetVersion(&sdl);

@@ -127,6 +127,11 @@ namespace sa2
 
     void processFile(SDLFrame *frame, const char *filename, const size_t dragAndDropSlot, const size_t dragAndDropDrive)
     {
+        if (!filename)
+        {
+            return; // SDL3 can send a drop event without data
+        }
+
         if (doesExtensionMatch(filename, {".yaml"}))
         {
             common2::setSnapshotFilename(filename);

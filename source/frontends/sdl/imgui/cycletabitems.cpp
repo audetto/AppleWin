@@ -34,6 +34,11 @@ namespace sa2
 
     void CycleTabItems::prev()
     {
+        if (myNumberOfTabs == 0)
+        {
+            return; // no tab has been drawn yet
+        }
+
         if (mySelectedTab == 0)
         {
             mySelectedTab = myNumberOfTabs;
@@ -44,6 +49,11 @@ namespace sa2
 
     void CycleTabItems::next()
     {
+        if (myNumberOfTabs == 0)
+        {
+            return; // no tab has been drawn yet
+        }
+
         myNextToSelect = (mySelectedTab + 1) % myNumberOfTabs;
     }
 

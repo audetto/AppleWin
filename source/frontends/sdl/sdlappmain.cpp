@@ -20,6 +20,7 @@
 #include "NTSC.h"
 #include "Interface.h"
 
+#include <cmath>
 #include <iostream>
 #include <iomanip>
 
@@ -29,11 +30,10 @@
 namespace
 {
 
-    int getRefreshRate()
+    double getRefreshRate(SDL_Window *window)
     {
-        SDL_DisplayMode dummy;
-        const SDL_DisplayMode *current = sa2::compat::getCurrentDisplayMode(dummy);
-        return current->refresh_rate ? current->refresh_rate : 60;
+        const double rate = sa2::compat::getRefreshRate(window);
+        return rate > 0.0 ? rate : 60.0;
     }
 
     struct AppData
@@ -79,9 +79,9 @@ namespace
         common2::Timer myFrameTimer;
 
     public:
-        AppState(std::unique_ptr<const AppData> &&data, const int fps)
+        AppState(std::unique_ptr<const AppData> &&data, const double fps)
             : myData(std::move(data))
-            , myOneFrameMicros(1000000 / fps)
+            , myOneFrameMicros(std::llround(1000000.0 / fps))
         {
         }
 
@@ -119,8 +119,13 @@ namespace
             return quit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;
         }
 
-        void end()
+        void end(const bool printStats)
         {
+            if (!printStats)
+            {
+                return;
+            }
+
             myGlobal.toc();
 
             std::cerr << "Global:  " << myGlobal << std::endl;
@@ -147,7 +152,7 @@ namespace
 
         std::unique_ptr<const AppData> data = std::make_unique<const AppData>(options);
 
-        const int fps = getRefreshRate();
+        const double fps = getRefreshRate(data->myFrame->GetWindow().get());
         std::cerr << "Video refresh rate: " << fps << " Hz, " << 1000.0 / fps << " ms" << std::endl;
 
 #ifdef EMULATOR_RUN
@@ -241,7 +246,8 @@ extern "C"
         AppState *state = static_cast<AppState *>(appstate);
         if (state)
         {
-            state->end();
+            // the timings are not meaningful after a failure
+            state->end(result == SDL_APP_SUCCESS);
             delete state;
         }
     }

@@ -84,14 +84,14 @@ namespace sa2
         return Card::GetCardName(card);
     }
 
-    const std::string &getCPUName(eCpuType cpu)
+    std::string getCPUName(eCpuType cpu)
     {
-        return cpuTypes.at(cpu);
+        return getNameOrUnknown(cpuTypes, cpu);
     }
 
-    const std::string &getAppModeName(AppMode_e mode)
+    std::string getAppModeName(AppMode_e mode)
     {
-        return appModes.at(mode);
+        return getNameOrUnknown(appModes, mode);
     }
 
     std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot)
@@ -132,9 +132,9 @@ namespace sa2
         return videoTypes;
     }
 
-    const std::string &getDiskStatusName(Disk_Status_e status)
+    std::string getDiskStatusName(Disk_Status_e status)
     {
-        return statuses.at(status);
+        return getNameOrUnknown(statuses, status);
     }
 
     void insertCard(size_t slot, SS_CARDTYPE card, FrameBase *frame)
