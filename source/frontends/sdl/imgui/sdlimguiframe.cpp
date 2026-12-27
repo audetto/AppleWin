@@ -147,7 +147,7 @@ namespace sa2
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
-        SDL_GL_DeleteContext(myGLContext);
+        SDL_GL_DestroyContext(myGLContext);
     }
 
     void SDLImGuiFrame::Initialize(bool resetVideoState)
@@ -287,9 +287,9 @@ namespace sa2
 
         switch (event.type)
         {
-        // SDL_KEYUP and SDL_MOUSEBUTTONUP are always passed on, or the emulator might miss a release
-        case SDL_KEYDOWN:
-        case SDL_TEXTINPUT:
+        // SDL_EVENT_KEY_UP and SDL_EVENT_MOUSE_BUTTON_UP are always passed on, or the emulator might miss a release
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_TEXT_INPUT:
         {
             ImGuiIO &io = ImGui::GetIO();
             if (io.WantCaptureKeyboard)
@@ -298,8 +298,8 @@ namespace sa2
             }
             break;
         }
-        case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEMOTION:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_MOTION:
         {
             ImGuiIO &io = ImGui::GetIO();
             if (io.WantCaptureMouse)
@@ -326,7 +326,7 @@ namespace sa2
             {
             case SDLK_F8:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     mySettings.toggleSettings();
                 }
@@ -334,7 +334,7 @@ namespace sa2
             }
             case SDLK_F7:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     mySettings.toggleDebugger(this);
                 }
@@ -342,7 +342,7 @@ namespace sa2
             }
             case SDLK_F3:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     mySettings.showDiskTab();
                 }
@@ -350,7 +350,7 @@ namespace sa2
             }
             case SDLK_F1:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     mySettings.toggleShortcuts();
                 }

@@ -92,41 +92,41 @@ namespace
             ch = 0x09;
             break;
         }
-        case SDLK_a:
-        case SDLK_b:
-        case SDLK_c:
-        case SDLK_d:
-        case SDLK_e:
-        case SDLK_f:
-        case SDLK_g:
-        case SDLK_h:
-        case SDLK_i:
-        case SDLK_j:
-        case SDLK_k:
-        case SDLK_l:
-        case SDLK_m:
-        case SDLK_n:
-        case SDLK_o:
-        case SDLK_p:
-        case SDLK_q:
-        case SDLK_r:
-        case SDLK_s:
-        case SDLK_t:
-        case SDLK_u:
-        case SDLK_v:
-        case SDLK_w:
-        case SDLK_x:
-        case SDLK_y:
-        case SDLK_z:
+        case SDLK_A:
+        case SDLK_B:
+        case SDLK_C:
+        case SDLK_D:
+        case SDLK_E:
+        case SDLK_F:
+        case SDLK_G:
+        case SDLK_H:
+        case SDLK_I:
+        case SDLK_J:
+        case SDLK_K:
+        case SDLK_L:
+        case SDLK_M:
+        case SDLK_N:
+        case SDLK_O:
+        case SDLK_P:
+        case SDLK_Q:
+        case SDLK_R:
+        case SDLK_S:
+        case SDLK_T:
+        case SDLK_U:
+        case SDLK_V:
+        case SDLK_W:
+        case SDLK_X:
+        case SDLK_Y:
+        case SDLK_Z:
         {
             // same logic as AW
             // CAPS is forced when the emulator starts
             // until is used the first time
-            const bool capsLock = forceCapsLock || (SDL_GetModState() & KMOD_CAPS);
-            const bool upper = capsLock || (key.mod & KMOD_SHIFT);
+            const bool capsLock = forceCapsLock || (SDL_GetModState() & SDL_KMOD_CAPS);
+            const bool upper = capsLock || (key.mod & SDL_KMOD_SHIFT);
 
-            ch = (key.key - SDLK_a) + 0x01;
-            if (key.mod & KMOD_CTRL)
+            ch = (key.key - SDLK_A) + 0x01;
+            if (key.mod & SDL_KMOD_CTRL)
             {
                 // ok
             }
@@ -244,7 +244,7 @@ namespace sa2
         const auto resource = GetResourceData(IDC_APPLEWIN_ICON);
 
         std::shared_ptr<SDL_Surface> icon(
-            compat::createSurfaceFromResource(resource.first, resource.second), SDL_FreeSurface);
+            compat::createSurfaceFromResource(resource.first, resource.second), SDL_DestroySurface);
         if (icon)
         {
             SDL_SetWindowIcon(myWindow.get(), icon.get());
@@ -279,45 +279,45 @@ namespace sa2
 
         switch (e.type)
         {
-        case SDL_QUIT:
+        case SDL_EVENT_QUIT:
         {
             quit = true;
             break;
         }
-        case SDL_KEYDOWN:
+        case SDL_EVENT_KEY_DOWN:
         {
             ProcessKeyDown(e.key, quit);
             break;
         }
-        case SDL_KEYUP:
+        case SDL_EVENT_KEY_UP:
         {
             ProcessKeyUp(e.key);
             break;
         }
-        case SDL_TEXTINPUT:
+        case SDL_EVENT_TEXT_INPUT:
         {
             ProcessText(e.text);
             break;
         }
-        case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
         {
             ProcessMouseButton(e.button);
             break;
         }
-        case SDL_MOUSEMOTION:
+        case SDL_EVENT_MOUSE_MOTION:
         {
             ProcessMouseMotion(e.motion);
             break;
         }
-        case SDL_DROPFILE:
+        case SDL_EVENT_DROP_FILE:
         {
             ProcessDropEvent(e.drop);
             break;
         }
-        case SDL_CONTROLLERBUTTONDOWN:
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         {
-            if (e.gbutton.button == SDL_CONTROLLER_BUTTON_BACK) // SELECT
+            if (e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) // SELECT
             {
                 quit = myControllerQuit.pressButton();
             }
@@ -435,7 +435,7 @@ namespace sa2
             {
             case SDLK_F12:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     LoadSnapshot();
                 }
@@ -443,7 +443,7 @@ namespace sa2
             }
             case SDLK_F11:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     SaveSnapshot();
                 }
@@ -451,11 +451,11 @@ namespace sa2
             }
             case SDLK_F9:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     CycleVideoType();
                 }
-                else if (modifiers == KMOD_CTRL)
+                else if (modifiers == SDL_KMOD_CTRL)
                 {
                     ToggleMouseCursor();
                 }
@@ -463,11 +463,11 @@ namespace sa2
             }
             case SDLK_F6:
             {
-                if (modifiers == (KMOD_CTRL | KMOD_SHIFT))
+                if (modifiers == (SDL_KMOD_CTRL | SDL_KMOD_SHIFT))
                 {
                     Cycle50ScanLines();
                 }
-                else if (modifiers == KMOD_CTRL)
+                else if (modifiers == SDL_KMOD_CTRL)
                 {
                     Video &video = GetVideo();
                     myMultiplier = myMultiplier == 1 ? 2 : 1;
@@ -475,7 +475,7 @@ namespace sa2
                     const int sh = video.GetFrameBufferBorderlessHeight();
                     SDL_SetWindowSize(myWindow.get(), sw * myMultiplier, sh * myMultiplier);
                 }
-                else if (modifiers == KMOD_NONE)
+                else if (modifiers == SDL_KMOD_NONE)
                 {
                     setFullscreen(!myFullscreen);
                 }
@@ -483,7 +483,7 @@ namespace sa2
             }
             case SDLK_F5:
             {
-                if (modifiers == KMOD_NONE)
+                if (modifiers == SDL_KMOD_NONE)
                 {
                     CardManager &cardManager = GetCardMgr();
                     if (cardManager.QuerySlot(SLOT6) == CT_Disk2)
@@ -495,7 +495,7 @@ namespace sa2
             }
             case SDLK_F4:
             {
-                if (modifiers == KMOD_ALT)
+                if (modifiers == SDL_KMOD_ALT)
                 {
                     // In GNOME (and probably most Desktop Environments)
                     // we never get here: we receive instead a SDL_QUIT
@@ -506,15 +506,15 @@ namespace sa2
             }
             case SDLK_F2:
             {
-                if (modifiers == KMOD_CTRL)
+                if (modifiers == SDL_KMOD_CTRL)
                 {
                     CtrlReset();
                 }
-                else if (modifiers == KMOD_SHIFT)
+                else if (modifiers == SDL_KMOD_SHIFT)
                 {
                     quit = true;
                 }
-                else if (modifiers == KMOD_NONE)
+                else if (modifiers == SDL_KMOD_NONE)
                 {
                     FrameResetMachineState();
                 }
@@ -522,7 +522,7 @@ namespace sa2
             }
             case SDLK_F1:
             {
-                if (modifiers == KMOD_CTRL)
+                if (modifiers == SDL_KMOD_CTRL)
                 {
                     sa2::printAudioInfo();
                 }
@@ -550,11 +550,11 @@ namespace sa2
             }
             case SDLK_INSERT:
             {
-                if (modifiers == (KMOD_CTRL | KMOD_SHIFT))
+                if (modifiers == (SDL_KMOD_CTRL | SDL_KMOD_SHIFT))
                 {
                     Video_TakeScreenShot(Video::SCREENSHOT_560x384);
                 }
-                else if (modifiers == KMOD_SHIFT)
+                else if (modifiers == SDL_KMOD_SHIFT)
                 {
                     const auto text = SDL_GetClipboardText();
                     if (text)
@@ -563,7 +563,7 @@ namespace sa2
                         sa2::compat::maybeSDLfree(text);
                     }
                 }
-                else if (modifiers == KMOD_CTRL)
+                else if (modifiers == SDL_KMOD_CTRL)
                 {
                     // in AppleWin this is Ctrl-PrintScreen
                     // but PrintScreen is not passed to SDL

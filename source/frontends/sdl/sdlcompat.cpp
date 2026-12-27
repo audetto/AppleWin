@@ -114,7 +114,7 @@ namespace sa2
             const SDL_AudioSpec &wavSpec, const Uint8 *wavBuffer, const Uint32 wavLength, std::vector<int8_t> &output)
         {
             // mono, as in the SDL2 implementation
-            const SDL_AudioSpec dstSpec = {AUDIO_S8, 1, wavSpec.freq};
+            const SDL_AudioSpec dstSpec = {SDL_AUDIO_S8, 1, wavSpec.freq};
             Uint8 *dstData = nullptr;
             int dstLen = 0;
             const bool ok = SDL_ConvertAudioSamples(&wavSpec, wavBuffer, wavLength, &dstSpec, &dstData, &dstLen);

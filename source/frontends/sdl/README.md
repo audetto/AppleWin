@@ -47,7 +47,7 @@ Some of the configuration options are exposed in the ``Settings`` menu. This is 
 
 Press ``F1`` to see a list of hotkeys.
 
-The application terminates if the `SDL_CONTROLLER_BUTTON_BACK` (i.e. `SELECT`) button is pressed twice in one second.
+The application terminates if the `SDL_GAMEPAD_BUTTON_BACK` (i.e. `SELECT`) button is pressed twice in one second.
 
 ## macOS
 

@@ -48,9 +48,9 @@ namespace sa2
         const int sh = video.GetFrameBufferBorderlessHeight();
 
         if (myPreserveAspectRatio &&
-            !SDL_RenderSetLogicalSize(myRenderer.get(), sw, sh, SDL_LOGICAL_PRESENTATION_STRETCH))
+            !SDL_SetRenderLogicalPresentation(myRenderer.get(), sw, sh, SDL_LOGICAL_PRESENTATION_STRETCH))
         {
-            throw std::runtime_error(decorateSDLError("SDL_RenderSetLogicalSize"));
+            throw std::runtime_error(decorateSDLError("SDL_SetRenderLogicalPresentation"));
         }
 
         myTexture.reset(
@@ -72,7 +72,7 @@ namespace sa2
     {
         SDL_UpdateTexture(myTexture.get(), nullptr, myFramebuffer.data(), myPitch);
         SDL_RenderClear(myRenderer.get());
-        SDL_RenderCopyEx(myRenderer.get(), myTexture.get(), &myRect, nullptr, 0.0, nullptr, SDL_FLIP_VERTICAL);
+        SDL_RenderTextureRotated(myRenderer.get(), myTexture.get(), &myRect, nullptr, 0.0, nullptr, SDL_FLIP_VERTICAL);
         SDL_RenderPresent(myRenderer.get());
     }
 
