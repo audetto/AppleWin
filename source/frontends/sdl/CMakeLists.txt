@@ -18,8 +18,6 @@ target_sources(sa2 PRIVATE
   ${IMGUI_PATH}/backends/imgui_impl_sdl3.cpp
 )
 
-target_compile_definitions(sa2 PRIVATE SDL_ENABLE_OLD_NAMES)
-
 if ((${CMAKE_SYSTEM_NAME} MATCHES "Darwin") OR (${CMAKE_SYSTEM_NAME} MATCHES "Windows"))
   # only OpenGL supported on MacOS and Windows
   set (SA2_OPENGL ON)

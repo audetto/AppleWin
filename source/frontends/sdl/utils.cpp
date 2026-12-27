@@ -100,18 +100,18 @@ namespace sa2
     {
         // simplification of the handling of left and right version of the modifiers
         // so we can use equality == comparisons
-        size_t modifiers = KMOD_NONE;
-        if (key.mod & KMOD_CTRL)
+        size_t modifiers = SDL_KMOD_NONE;
+        if (key.mod & SDL_KMOD_CTRL)
         {
-            modifiers |= KMOD_CTRL;
+            modifiers |= SDL_KMOD_CTRL;
         }
-        if (key.mod & KMOD_SHIFT)
+        if (key.mod & SDL_KMOD_SHIFT)
         {
-            modifiers |= KMOD_SHIFT;
+            modifiers |= SDL_KMOD_SHIFT;
         }
-        if (key.mod & KMOD_ALT)
+        if (key.mod & SDL_KMOD_ALT)
         {
-            modifiers |= KMOD_ALT;
+            modifiers |= SDL_KMOD_ALT;
         }
         return modifiers;
     }

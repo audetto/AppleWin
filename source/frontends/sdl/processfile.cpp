@@ -100,7 +100,7 @@ namespace
             frame->FrameMessageBox("Could not open wav file", "ERROR", MB_OK);
             return;
         }
-        std::shared_ptr<Uint8> wavBuffer(tmpBuffer, SDL_FreeWAV);
+        std::shared_ptr<Uint8> wavBuffer(tmpBuffer, SDL_free);
 
         // tested with all formats from https://asciiexpress.net/
         // 8 bit mono is just enough

@@ -22,10 +22,10 @@ namespace sa2
 
         if (!mappingFile.empty())
         {
-            const int res = SDL_GameControllerAddMappingsFromFile(mappingFile.c_str());
+            const int res = SDL_AddGamepadMappingsFromFile(mappingFile.c_str());
             if (res < 0)
             {
-                throw std::runtime_error(decorateSDLError("SDL_GameControllerAddMappingsFromFile"));
+                throw std::runtime_error(decorateSDLError("SDL_AddGamepadMappingsFromFile"));
             }
             std::cerr << "SDL Game Controller: Loaded " << res << " mappings" << std::endl;
         }
@@ -58,18 +58,18 @@ namespace sa2
         : myButtonCodes(2)
         , myAxisCodes(2)
     {
-        myController.reset(SDL_GameControllerOpen(id), SDL_GameControllerClose);
+        myController.reset(SDL_OpenGamepad(id), SDL_CloseGamepad);
         if (!myController)
         {
-            throw std::runtime_error(decorateSDLError("SDL_GameControllerOpen"));
+            throw std::runtime_error(decorateSDLError("SDL_OpenGamepad"));
         }
-        const char *name = SDL_GameControllerName(myController.get());
+        const char *name = SDL_GetGamepadName(myController.get());
         std::cerr << "SDL Game Controller: " << (name ? name : "<unknown>") << std::endl;
 
-        myButtonCodes[0] = SDL_CONTROLLER_BUTTON_A;
-        myButtonCodes[1] = SDL_CONTROLLER_BUTTON_B;
-        myAxisCodes[0] = SDL_CONTROLLER_AXIS_LEFTX;
-        myAxisCodes[1] = SDL_CONTROLLER_AXIS_LEFTY;
+        myButtonCodes[0] = SDL_GAMEPAD_BUTTON_SOUTH;
+        myButtonCodes[1] = SDL_GAMEPAD_BUTTON_EAST;
+        myAxisCodes[0] = SDL_GAMEPAD_AXIS_LEFTX;
+        myAxisCodes[1] = SDL_GAMEPAD_AXIS_LEFTY;
     }
 
     bool Gamepad::getButton(int i) const
@@ -77,7 +77,7 @@ namespace sa2
         int value = 0;
         if (myController)
         {
-            value = SDL_GameControllerGetButton(myController.get(), myButtonCodes[i]);
+            value = SDL_GetGamepadButton(myController.get(), myButtonCodes[i]);
         }
         return value != 0;
     }
@@ -86,7 +86,7 @@ namespace sa2
     {
         if (myController)
         {
-            const int value = SDL_GameControllerGetAxis(myController.get(), myAxisCodes[i]);
+            const int value = SDL_GetGamepadAxis(myController.get(), myAxisCodes[i]);
             const double axis = 2.0 * double(value - AXIS_MIN) / double(AXIS_MAX - AXIS_MIN) - 1.0;
             return axis;
         }

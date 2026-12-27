@@ -21,10 +21,10 @@ namespace sa2
         double getAxis(int i) const override;
 
     private:
-        std::shared_ptr<SDL_GameController> myController;
+        std::shared_ptr<SDL_Gamepad> myController;
 
-        std::vector<SDL_GameControllerButton> myButtonCodes;
-        std::vector<SDL_GameControllerAxis> myAxisCodes;
+        std::vector<SDL_GamepadButton> myButtonCodes;
+        std::vector<SDL_GamepadAxis> myAxisCodes;
     };
 
 } // namespace sa2

@@ -143,7 +143,7 @@ namespace
         myMixerBuffer.reserve(dwBufferSize);
 
         myAudioSpec.freq = mySampleRate;
-        myAudioSpec.format = AUDIO_S16LSB;
+        myAudioSpec.format = SDL_AUDIO_S16LE;
         myAudioSpec.channels = myChannels;
 
         SDL_AudioDeviceID deviceId = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
@@ -251,7 +251,7 @@ namespace
 
         const size_t len = myMixerBuffer.size();
         memset(stream, 0, len);
-        SDL_MixAudioFormat(stream, myMixerBuffer.data(), myAudioSpec.format, len, svolume);
+        SDL_MixAudio(stream, myMixerBuffer.data(), myAudioSpec.format, len, svolume);
         return stream + len;
     }
 
