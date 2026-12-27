@@ -56,7 +56,7 @@ jobs:
             cmake:p
             ninja:p
             pkg-config:p
-            SDL3:p
+            sdl3:p
             sdl3-image:p
 
       - name: cmake version
