@@ -4,26 +4,9 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-# default still Qt5
-option(QAPPLE_USE_QT5 "Enable Qt5 build" OFF)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia OpenGLWidgets)
 
-if(QAPPLE_USE_QT5)
-  find_package(Qt5 REQUIRED COMPONENTS Widgets Gamepad Multimedia)
-else()
-  find_package(Qt6 COMPONENTS Widgets Multimedia OpenGLWidgets)
-  if(NOT Qt6_FOUND)
-    find_package(Qt5 REQUIRED COMPONENTS Widgets Gamepad Multimedia)
-  endif()
-endif()
-
-if(Qt6_FOUND)
-  message("qapple: building with Qt6")
-  set(QHEXVIEW_USE_QT5 OFF)
-else()
-  message("qapple: building with Qt5")
-  set(QHEXVIEW_USE_QT5 ON)
-endif()
-
+set(QHEXVIEW_USE_QT5 OFF)
 set(QHEXVIEW_BUILD_EXAMPLE OFF)
 add_subdirectory(QHexView)
 
@@ -73,25 +56,9 @@ target_link_libraries(qapple PRIVATE
 
   Qt::Widgets
   Qt::Multimedia
+  Qt::OpenGLWidgets
   QHexView
   )
-
-if(Qt5_FOUND)
-  target_sources(qapple PRIVATE
-    gamepadpaddle.cpp
-    gamepadpaddle.h
-    )
-
-  target_link_libraries(qapple PRIVATE
-    Qt::Gamepad
-    )
-endif()
-
-if(Qt6_FOUND)
-  target_link_libraries(qapple PRIVATE
-    Qt::OpenGLWidgets
-    )
-endif()
 
 install(TARGETS qapple
   DESTINATION bin)

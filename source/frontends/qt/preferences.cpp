@@ -11,10 +11,6 @@
 #include <QColorDialog>
 #include <QSettings>
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-#include <QGamepadManager>
-#endif
-
 namespace
 {
 
@@ -172,17 +168,6 @@ void Preferences::populateJoysticks()
 {
     ui->joystick->clear();
     ui->joystick->addItem("None"); // index = 0
-
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    QGamepadManager *manager = QGamepadManager::instance();
-    const QList<int> gamepads = manager->connectedGamepads();
-
-    for (int id : gamepads)
-    {
-        const QString name = manager->gamepadName(id);
-        ui->joystick->addItem(name);
-    }
-#endif
 }
 
 void Preferences::setSettings(QSettings &settings)

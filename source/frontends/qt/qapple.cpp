@@ -23,16 +23,11 @@
 #include "audioinfo.h"
 #include "qtframe.h"
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-#include "gamepadpaddle.h"
-#endif
-
 #include <QMdiSubWindow>
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QStyle>
 #include <QSettings>
-#include <QAudioOutput>
 #include <QLabel>
 #include <QMimeData>
 #include <QDropEvent>
@@ -340,10 +335,6 @@ void QApple::reloadOptions()
 {
     myFrame->FrameRefreshStatus(DRAW_TITLE);
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    Paddle::instance = GamepadPaddle::fromName(myOptions.gamepadName);
-    Paddle::setSquaring(myOptions.gamepadSquaring);
-#endif
     QDirectSound::setOptions(myOptions.msAudioBuffer);
 }
 
