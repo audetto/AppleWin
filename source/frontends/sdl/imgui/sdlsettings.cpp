@@ -841,16 +841,10 @@ namespace sa2
 
             ImGui::Separator();
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
             const int sdlVersion = SDL_GetVersion();
             ImGui::Text(
                 "SDL version %d.%d.%d", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion),
                 SDL_VERSIONNUM_MICRO(sdlVersion));
-#else
-            SDL_version sdl;
-            SDL_GetVersion(&sdl);
-            ImGui::Text("SDL version %d.%d.%d", sdl.major, sdl.minor, sdl.patch);
-#endif
             ImGui::Text("Dear ImGui %s", ImGui::GetVersion());
 
             const char *str = reinterpret_cast<const char *>(glGetString(GL_VERSION));

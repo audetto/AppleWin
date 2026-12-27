@@ -13,7 +13,7 @@ namespace sa2
 
     std::shared_ptr<Gamepad> Gamepad::create(const std::optional<int> &index, const std::string &mappingFile)
     {
-        const std::vector<Joystick_t> joysticks = compat::getGameControllers();
+        const std::vector<SDL_JoystickID> joysticks = compat::getGameControllers();
         if (!index && joysticks.empty())
         {
             // default and no joysticks available
@@ -38,7 +38,7 @@ namespace sa2
 
         try
         {
-            const Joystick_t id = joysticks[ind];
+            const SDL_JoystickID id = joysticks[ind];
             return std::make_shared<Gamepad>(id);
         }
         catch (const std::runtime_error &e)
@@ -54,7 +54,7 @@ namespace sa2
         }
     }
 
-    Gamepad::Gamepad(const Joystick_t id)
+    Gamepad::Gamepad(const SDL_JoystickID id)
         : myButtonCodes(2)
         , myAxisCodes(2)
     {

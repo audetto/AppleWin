@@ -37,7 +37,6 @@ namespace
         return k;
     }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
     SDL_AudioDeviceID findPlaybackDevice(const char *name)
     {
         int count = 0;
@@ -54,7 +53,6 @@ namespace
         SDL_free(devices);
         return found;
     }
-#endif
 
     class DirectSoundGenerator : public LinuxSoundBuffer
     {
@@ -72,15 +70,12 @@ namespace
 
     private:
         void audioCallback2(uint8_t *stream, int len);
-        static void staticAudioCallback2(void *userdata, uint8_t *stream, int len);
         SDL_AudioDeviceID myAudioDevice;
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
         static void staticAudioCallback3(
             void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount);
         std::shared_ptr<SDL_AudioStream> myAudioStream;
         std::vector<uint8_t> myCallbackBuffer;
-#endif
 
         std::vector<uint8_t> myMixerBuffer;
         SDL_AudioSpec myAudioSpec;
@@ -93,7 +88,6 @@ namespace
 
     std::unordered_set<DirectSoundGenerator *> activeSoundGenerators;
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
     void DirectSoundGenerator::staticAudioCallback3(
         void *userdata, SDL_AudioStream *stream, int additionalAmount, int totalAmount)
     {
@@ -105,13 +99,6 @@ namespace
             generator->audioCallback2(generator->myCallbackBuffer.data(), additionalAmount);
             SDL_PutAudioStreamData(stream, generator->myCallbackBuffer.data(), additionalAmount);
         }
-    }
-#endif
-
-    void DirectSoundGenerator::staticAudioCallback2(void *userdata, uint8_t *stream, int len)
-    {
-        DirectSoundGenerator *generator = static_cast<DirectSoundGenerator *>(userdata);
-        return generator->audioCallback2(stream, len);
     }
 
     void DirectSoundGenerator::audioCallback2(uint8_t *stream, int len)
@@ -155,7 +142,6 @@ namespace
         // the audio callback must not allocate in the common case
         myMixerBuffer.reserve(dwBufferSize);
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
         myAudioSpec.freq = mySampleRate;
         myAudioSpec.format = AUDIO_S16LSB;
         myAudioSpec.channels = myChannels;
@@ -197,46 +183,14 @@ namespace
         {
             throw std::runtime_error(sa2::decorateSDLError("SDL_OpenAudioDeviceStream"));
         }
-#else
-        SDL_AudioSpec want;
-        SDL_zero(want);
-
-        _ASSERT(ms > 0);
-
-        want.freq = mySampleRate;
-        want.format = AUDIO_S16LSB;
-        want.channels = myChannels;
-        want.samples = std::min<size_t>(MAX_SAMPLES, nextPowerOf2(mySampleRate * ms / 1000));
-        want.callback = staticAudioCallback2;
-        want.userdata = this;
-        myAudioDevice = SDL_OpenAudioDevice(deviceName, 0, &want, &myAudioSpec, 0);
-
-        if (myAudioDevice)
-        {
-            myBytesPerSecond = getBytesPerSecond(myAudioSpec);
-            mySilence = myAudioSpec.silence;
-
-            std::cerr << "Audio [" << pszVoiceName << "]: " << (deviceName ? deviceName : "<default>") << ", "
-                      << myAudioSpec.freq << " Hz, " << int(myAudioSpec.channels) << " ch, buffer "
-                      << myAudioSpec.samples << " samples" << std::endl;
-        }
-        else
-        {
-            throw std::runtime_error(sa2::decorateSDLError("SDL_OpenAudioDevice"));
-        }
-#endif
     }
 
     DirectSoundGenerator::~DirectSoundGenerator()
     {
         activeSoundGenerators.erase(this);
-#if SDL_VERSION_ATLEAST(3, 0, 0)
         // destroying the stream also closes the device
         // and it must happen before the members used by the callback are destroyed
         myAudioStream.reset();
-#else
-        SDL_CloseAudioDevice(myAudioDevice);
-#endif
     }
 
     HRESULT DirectSoundGenerator::Stop()
@@ -293,7 +247,7 @@ namespace
         const double logVolume = GetLogarithmicVolume();
         // same formula as QAudio::convertVolume()
         const double linVolume = logVolume > 0.99 ? 1.0 : -std::log(1.0 - logVolume) / std::log(100.0);
-        const auto svolume = SA2_MIX_VOLUME(linVolume);
+        const auto svolume = linVolume;
 
         const size_t len = myMixerBuffer.size();
         memset(stream, 0, len);

@@ -64,8 +64,8 @@ namespace sa2
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-        const SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
-                                                              (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+        const SDL_WindowFlags windowFlags =
+            (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | (myFullscreen ? SDL_WINDOW_FULLSCREEN : 0));
         const common2::Geometry geometry = getGeometryOrDefault(options.geometry);
 
         myWindow.reset(compat::createWindow(g_pAppTitle.c_str(), geometry, windowFlags), SDL_DestroyWindow);
@@ -124,7 +124,7 @@ namespace sa2
 
         ImGui::StyleColorsDark();
 
-        if (!ImGui_ImplSDLX_InitForOpenGL(myWindow.get(), myGLContext))
+        if (!ImGui_ImplSDL3_InitForOpenGL(myWindow.get(), myGLContext))
         {
             ImGui::DestroyContext();
             throw std::runtime_error("ImGui_ImplSDL_InitForOpenGL failed");
@@ -132,7 +132,7 @@ namespace sa2
 
         if (!ImGui_ImplOpenGL3_Init())
         {
-            ImGui_ImplSDLX_Shutdown();
+            ImGui_ImplSDL3_Shutdown();
             ImGui::DestroyContext();
             throw std::runtime_error("ImGui_ImplOpenGL3_Init failed (check the GL_* lines above)");
         }
@@ -145,7 +145,7 @@ namespace sa2
     {
         glDeleteTextures(1, &myTexture);
         ImGui_ImplOpenGL3_Shutdown();
-        ImGui_ImplSDLX_Shutdown();
+        ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
         SDL_GL_DeleteContext(myGLContext);
     }
@@ -262,7 +262,7 @@ namespace sa2
             } guard(myPresenting);
 
             ImGui_ImplOpenGL3_NewFrame();
-            ImGui_ImplSDLX_NewFrame();
+            ImGui_ImplSDL3_NewFrame();
             ImGui::NewFrame();
 
             if (!myShowMouseCursor)
@@ -283,7 +283,7 @@ namespace sa2
 
     void SDLImGuiFrame::ProcessSingleEvent(const SDL_Event &event, bool &quit)
     {
-        ImGui_ImplSDLX_ProcessEvent(&event);
+        ImGui_ImplSDL3_ProcessEvent(&event);
 
         switch (event.type)
         {
@@ -322,7 +322,7 @@ namespace sa2
         {
             const size_t modifiers = getCanonicalModifiers(key);
 
-            switch (SA2_KEY_CODE(key))
+            switch (key.key)
             {
             case SDLK_F8:
             {

@@ -138,7 +138,7 @@ namespace
     SDL_AppResult SDL_AppCreate(void **appstate, int argc, char **argv)
     {
         common2::EmulatorOptions options;
-        const bool run = getEmulatorOptions(argc, argv, common2::OptionsType::sa2, "SDL2", options);
+        const bool run = getEmulatorOptions(argc, argv, common2::OptionsType::sa2, "SDL3", options);
         if (!run)
         {
             return SDL_APP_SUCCESS;
@@ -193,17 +193,15 @@ extern "C"
     {
         try
         {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
             // SDL_INIT_AUDIO is needed or it does not work
             // SDL_INIT_VIDEO allows the diagnostics to work
-            if (!SA2_OK(SDL_InitSubSystem(SDL_INIT_AUDIO | SDL_INIT_VIDEO)))
+            if (!SDL_InitSubSystem(SDL_INIT_AUDIO | SDL_INIT_VIDEO))
             {
                 throw std::runtime_error(sa2::decorateSDLError("SDL_InitSubSystem"));
             }
 
             const std::string version = getVersion();
             SDL_SetAppMetadata("AppleWin", version.c_str(), "org.applewin");
-#endif
             return SDL_AppCreate(appstate, argc, argv);
         }
         catch (const std::exception &e)

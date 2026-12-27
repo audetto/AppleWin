@@ -41,7 +41,7 @@ namespace
         // but this makes it impossible to detect CTRL-ASCII... more to follow
         BYTE ch = 0;
 
-        switch (SA2_KEY_CODE(key))
+        switch (key.key)
         {
         case SDLK_RETURN:
         case SDLK_KP_ENTER:
@@ -123,10 +123,10 @@ namespace
             // CAPS is forced when the emulator starts
             // until is used the first time
             const bool capsLock = forceCapsLock || (SDL_GetModState() & KMOD_CAPS);
-            const bool upper = capsLock || (SA2_KEY_MOD(key) & KMOD_SHIFT);
+            const bool upper = capsLock || (key.mod & KMOD_SHIFT);
 
-            ch = (SA2_KEY_CODE(key) - SDLK_a) + 0x01;
-            if (SA2_KEY_MOD(key) & KMOD_CTRL)
+            ch = (key.key - SDLK_a) + 0x01;
+            if (key.mod & KMOD_CTRL)
             {
                 // ok
             }
@@ -209,7 +209,7 @@ namespace sa2
 
     bool SDLFrame::setGLSwapInterval(const int interval)
     {
-        const bool res = SA2_OK(SDL_GL_SetSwapInterval(interval));
+        const bool res = SDL_GL_SetSwapInterval(interval);
         return res;
     }
 
@@ -269,7 +269,7 @@ namespace sa2
 
     void SDLFrame::ProcessSingleEvent(const SDL_Event &e, bool &quit)
     {
-        if (SA2_IS_FOCUS_LOST(e))
+        if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST)
         {
             // the key up events will go to another window
             Paddle::setButtonReleased(Paddle::ourOpenApple);
@@ -317,7 +317,7 @@ namespace sa2
         }
         case SDL_CONTROLLERBUTTONDOWN:
         {
-            if (SA2_CONTROLLER_BUTTON(e) == SDL_CONTROLLER_BUTTON_BACK) // SELECT
+            if (e.gbutton.button == SDL_CONTROLLER_BUTTON_BACK) // SELECT
             {
                 quit = myControllerQuit.pressButton();
             }
@@ -337,7 +337,7 @@ namespace sa2
             case SDL_BUTTON_LEFT:
             case SDL_BUTTON_RIGHT:
             {
-                const eBUTTONSTATE state = SA2_BUTTON_DOWN(event) ? BUTTON_DOWN : BUTTON_UP;
+                const eBUTTONSTATE state = event.down ? BUTTON_DOWN : BUTTON_UP;
                 const eBUTTON button = (event.button == SDL_BUTTON_LEFT) ? BUTTON0 : BUTTON1;
                 cardManager.GetMouseCard()->SetButton(button, state);
                 break;
@@ -417,7 +417,7 @@ namespace sa2
 
     void SDLFrame::ProcessDropEvent(const SDL_DropEvent &drop)
     {
-        const auto file = SA2_DROP_FILE(drop);
+        const auto file = drop.data;
         processFile(this, file, myDragAndDropSlot, myDragAndDropDrive);
         sa2::compat::maybeSDLfree(file);
     }
@@ -431,7 +431,7 @@ namespace sa2
         if (!key.repeat)
         {
             const size_t modifiers = getCanonicalModifiers(key);
-            switch (SA2_KEY_CODE(key))
+            switch (key.key)
             {
             case SDLK_F12:
             {
@@ -589,7 +589,7 @@ namespace sa2
 
     void SDLFrame::ProcessKeyUp(const SDL_KeyboardEvent &key)
     {
-        switch (SA2_KEY_CODE(key))
+        switch (key.key)
         {
         case SDLK_LALT:
         {
@@ -725,7 +725,7 @@ namespace sa2
     void SDLFrame::setFullscreen(const bool value)
     {
         myFullscreen = value;
-        SDL_SetWindowFullscreen(myWindow.get(), myFullscreen ? SA2_FULLSCREEN_ON : SA2_FULLSCREEN_OFF);
+        SDL_SetWindowFullscreen(myWindow.get(), myFullscreen);
     }
 
     void SDLFrame::FrameResetMachineState()
