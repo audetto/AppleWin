@@ -6,11 +6,6 @@
 
 #include "Core.h"
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-// no view in Qt5, use a real QString.
-typedef QString QLatin1StringView;
-#endif
-
 AudioInfo::AudioInfo(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::AudioInfo)

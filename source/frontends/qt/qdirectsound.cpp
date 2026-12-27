@@ -9,14 +9,8 @@
 
 #include <QIODevice>
 #include <QAudioFormat>
-
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-#include <QAudioOutput>
-typedef QAudioOutput QAudioSink;
-#else
 #include <QAudioSink>
 #include <QMediaDevices>
-#endif
 
 namespace
 {
@@ -59,20 +53,12 @@ namespace
         audioFormat.setSampleRate(mySampleRate);
         audioFormat.setChannelCount(myChannels);
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        audioFormat.setSampleSize(sizeof(int16_t) * 8);
-        audioFormat.setSampleType(QAudioFormat::SignedInt);
-        audioFormat.setCodec(QString::fromUtf8("audio/pcm"));
-        audioFormat.setByteOrder(QAudioFormat::LittleEndian);
-        myAudioOutput = std::make_shared<QAudioSink>(audioFormat);
-#else
         audioFormat.setSampleFormat(QAudioFormat::Int16);
 
         // be explicit about the default device, since the other constructor
         // of QAudioSink has unpredictable behaviour
         QAudioDevice device = QMediaDevices::defaultAudioOutput();
         myAudioOutput = std::make_shared<QAudioSink>(device, audioFormat);
-#endif
     }
 
     DirectSoundGenerator::~DirectSoundGenerator()
