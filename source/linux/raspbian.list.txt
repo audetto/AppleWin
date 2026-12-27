@@ -6,8 +6,8 @@ pkg-config
 
 libncurses-dev
 libevdev-dev
-libsdl2-image-dev
-libsdl2-dev
+libsdl3-image-dev
+libsdl3-dev
 libgles-dev
 libslirp-dev
 

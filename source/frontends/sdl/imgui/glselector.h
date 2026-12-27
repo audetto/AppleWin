@@ -68,11 +68,7 @@
 
 #include "imgui.h"
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
 #include "imgui_impl_sdl3.h"
-#else
-#include "imgui_impl_sdl2.h"
-#endif
 
 #include "imgui_impl_opengl3.h"
 

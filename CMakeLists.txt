@@ -8,7 +8,7 @@ project(applewin HOMEPAGE_URL "https://github.com/audetto/AppleWin")
 
 option(BUILD_APPLEN   "build ncurses frontend")
 option(BUILD_QAPPLE   "build Qt6 frontend")
-option(BUILD_SA2      "build SDL2 frontend")
+option(BUILD_SA2      "build SDL3 frontend")
 option(BUILD_LIBRETRO "build libretro core")
 
 if (NOT (BUILD_APPLEN OR BUILD_QAPPLE OR BUILD_SA2 OR BUILD_LIBRETRO))

@@ -15,7 +15,7 @@ namespace sa2
     {
     public:
         static std::shared_ptr<Gamepad> create(const std::optional<int> &index, const std::string &mappingFile);
-        Gamepad(const Joystick_t id);
+        Gamepad(const SDL_JoystickID id);
 
         bool getButton(int i) const override;
         double getAxis(int i) const override;

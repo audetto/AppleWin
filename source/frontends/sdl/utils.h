@@ -13,7 +13,7 @@ namespace sa2
     void printAudioInfo(std::ostream &os);
 
     void printRendererInfo(
-        std::ostream &os, const std::shared_ptr<SDL_Renderer> &ren, const PixelFormat_t pixelFormat,
+        std::ostream &os, const std::shared_ptr<SDL_Renderer> &ren, const SDL_PixelFormat pixelFormat,
         const int selectedDriver);
 
     // uType: MB_OK or MB_YESNO, optionally with an icon (MB_ICONSTOP, MB_ICONWARNING).

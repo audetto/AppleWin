@@ -21,9 +21,9 @@ namespace sa2
         void ToggleMouseCursor() override;
 
     private:
-        static constexpr PixelFormat_t ourPixelFormat = SDL_PIXELFORMAT_ARGB8888;
+        static constexpr SDL_PixelFormat ourPixelFormat = SDL_PIXELFORMAT_ARGB8888;
 
-        Renderer_Rect_t myRect;
+        SDL_FRect myRect;
         int myPitch;
 
         std::shared_ptr<SDL_Renderer> myRenderer;

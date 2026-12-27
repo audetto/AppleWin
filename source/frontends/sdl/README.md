@@ -1,8 +1,8 @@
-# SA2: Apple II Emulator for Linux based on SDL2
+# SA2: Apple II Emulator for Linux based on SDL3
 
 This file only lists options not already described in ``-h``.
 
-The default frontend uses SDL2 + ImGui and requires an OpenGL ES2.0 implementation. It is possible to use plain SDL2 and select the renderer (pass ``--no-imgui`` and look at ``-h``).
+The default frontend uses SDL3 + ImGui and requires an OpenGL ES2.0 implementation. It is possible to use plain SDL3 and select the renderer (pass ``--no-imgui`` and look at ``-h``).
 
 ## Network and port forwarding
 
@@ -63,7 +63,7 @@ AppleWin target is between 92 and 185 ms, so any number above 90 will risk numer
 The value is rounded up to a power of two number of samples (at 44.1 kHz: 1-11 ms: 512, 12-23 ms: 1024, 24-46 ms: 2048, 47-92 ms: 4096).
 The audio server may then grant a different size (PulseAudio typically gives less).
 
-``--audio-device`` selects the output device by name: the available devices are listed at startup. With SDL2 the device name is only shown if it was selected.
+``--audio-device`` selects the output device by name: the available devices are listed at startup.
 
 Use ``Ctrl-F1`` during emulation to have an idea of the size of the audio queue
 
@@ -84,7 +84,7 @@ Screen:  total =    3229.41 ms, mean =       4.95 ms, std =       7.12 ms, n =  
 CPU:     total =     365.92 ms, mean =       0.56 ms, std =       0.68 ms, n =    653
 ```
 
-- ``video refresh rate``: of the display the window is on (SDL2 only reports whole Hz)
+- ``video refresh rate``: of the display the window is on
 - ``frame``: one iteration of the main loop
 - ``screen``: drawing and presenting the screen (this includes ``vsync``)
 - ``cpu``: AW's code

@@ -17,7 +17,7 @@ namespace sa2
         const common2::Geometry geometry = getGeometryOrDefault(options.geometry);
 
         const SDL_WindowFlags flags =
-            (SDL_WindowFlags)(SDL_WINDOW_RESIZABLE | (myFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+            (SDL_WindowFlags)(SDL_WINDOW_RESIZABLE | (myFullscreen ? SDL_WINDOW_FULLSCREEN : 0));
         myWindow.reset(compat::createWindow(g_pAppTitle.c_str(), geometry, flags), SDL_DestroyWindow);
         if (!myWindow)
         {
@@ -47,7 +47,8 @@ namespace sa2
         const int sw = video.GetFrameBufferBorderlessWidth();
         const int sh = video.GetFrameBufferBorderlessHeight();
 
-        if (myPreserveAspectRatio && SA2_RENDERER_LOGICAL_SIZE(myRenderer.get(), sw, sh))
+        if (myPreserveAspectRatio &&
+            !SDL_RenderSetLogicalSize(myRenderer.get(), sw, sh, SDL_LOGICAL_PRESENTATION_STRETCH))
         {
             throw std::runtime_error(decorateSDLError("SDL_RenderSetLogicalSize"));
         }
