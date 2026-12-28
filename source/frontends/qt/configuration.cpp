@@ -12,12 +12,11 @@ namespace
 QVariant Configuration::getVariant(const std::string &section, const std::string &key) const
 {
     const QString qkey = getKey(section, key);
-    const QVariant value = mySettings.value(qkey);
-    if (value.isNull())
+    if (!mySettings.contains(qkey))
     {
         throw std::runtime_error("Missing " + qkey.toStdString());
     }
-    return value;
+    return mySettings.value(qkey);
 }
 
 std::string Configuration::getString(const std::string &section, const std::string &key) const

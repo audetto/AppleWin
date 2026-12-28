@@ -34,17 +34,17 @@ protected:
 private:
     QImage myLogo;
 
-    int mySX;
-    int mySY;
-    int mySW;
-    int mySH;
-    int myWidth;
-    int myHeight;
+    int mySX = 0;
+    int mySY = 0;
+    int mySW = 0;
+    int mySH = 0;
+    int myWidth = 0;
+    int myHeight = 0;
 
-    int myLogoX;
-    int myLogoY;
+    int myLogoX = 0;
+    int myLogoY = 0;
 
-    quint8 *myFrameBuffer;
+    quint8 *myFrameBuffer = nullptr;
 
     QImage getScreenImage() const;
 };

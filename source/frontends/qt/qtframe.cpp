@@ -13,6 +13,8 @@
 #include <QMessageBox>
 #include <QStandardPaths>
 
+#include <stdexcept>
+
 QtFrame::QtFrame(Emulator *emulator, QMdiSubWindow *window)
     : LinuxFrame(true)
     , myEmulator(emulator)
@@ -72,16 +74,42 @@ bool QtFrame::saveScreen(const QString &filename) const
 int QtFrame::FrameMessageBox(LPCSTR lpText, LPCSTR lpCaption, UINT uType)
 {
     QMessageBox::StandardButtons buttons = QMessageBox::Ok;
-    if (uType & MB_YESNO)
+    QMessageBox::Icon icon = QMessageBox::Information;
+
+    // the low nibble is the button type, not a bit mask
+    switch (uType & MB_TYPEMASK)
     {
-        buttons = QMessageBox::Yes | QMessageBox::No;
-    }
-    else if (uType & MB_YESNOCANCEL)
-    {
+    case MB_OKCANCEL:
+        buttons = QMessageBox::Ok | QMessageBox::Cancel;
+        break;
+    case MB_YESNOCANCEL:
         buttons = QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel;
+        break;
+    case MB_YESNO:
+        buttons = QMessageBox::Yes | QMessageBox::No;
+        break;
+    default:
+        break;
     }
 
-    QMessageBox::StandardButton result = QMessageBox::information(nullptr, lpCaption, lpText, buttons);
+    // the icon is in the next nibble
+    switch (uType & MB_ICONMASK)
+    {
+    case MB_ICONERROR:
+        icon = QMessageBox::Critical;
+        break;
+    case MB_ICONWARNING:
+        icon = QMessageBox::Warning;
+        break;
+    case MB_ICONQUESTION:
+        icon = QMessageBox::Question;
+        break;
+    default:
+        break;
+    }
+
+    QMessageBox box(icon, QString::fromUtf8(lpCaption), QString::fromUtf8(lpText), buttons);
+    const QMessageBox::StandardButton result = static_cast<QMessageBox::StandardButton>(box.exec());
 
     switch (result)
     {

@@ -22,18 +22,18 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     parser.addVersionOption();
 
-    const QCommandLineOption runOption("r", "start immeditaely");
+    const QCommandLineOption runOption("r", "start immediately");
     parser.addOption(runOption);
 
-    const QCommandLineOption logStateOption("load-state", "load state file", "file");
-    parser.addOption(logStateOption);
+    const QCommandLineOption loadStateOption("load-state", "load state file", "file");
+    parser.addOption(loadStateOption);
 
     parser.process(app);
 
     QApple w;
 
     const bool run = parser.isSet(runOption);
-    const QString stateFile = parser.value(logStateOption);
+    const QString stateFile = parser.value(loadStateOption);
     if (!stateFile.isEmpty())
     {
         w.loadStateFile(stateFile);
