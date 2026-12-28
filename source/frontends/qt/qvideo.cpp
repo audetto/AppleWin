@@ -45,6 +45,11 @@ void QVideo::unloadVideoSettings()
 
 QImage QVideo::getScreenImage() const
 {
+    if (!myFrameBuffer)
+    {
+        return QImage();
+    }
+
     QImage frameBuffer(myFrameBuffer, myWidth, myHeight, QImage::Format_ARGB32_Premultiplied);
     return frameBuffer;
 }
@@ -52,7 +57,13 @@ QImage QVideo::getScreenImage() const
 QImage QVideo::getScreen() const
 {
     QImage frameBuffer = getScreenImage();
-    QImage screen = frameBuffer.copy(mySX, mySY, mySW, mySH);
+    if (frameBuffer.isNull())
+    {
+        return QImage();
+    }
+
+    // frameBuffer is bottom-up, matching paintEvent
+    QImage screen = frameBuffer.copy(mySX, mySY, mySW, mySH).flipped(Qt::Vertical);
 
     return screen;
 }
@@ -60,6 +71,10 @@ QImage QVideo::getScreen() const
 void QVideo::displayLogo()
 {
     QImage frameBuffer = getScreenImage();
+    if (frameBuffer.isNull())
+    {
+        return;
+    }
 
     QPainter painter(&frameBuffer);
     painter.drawImage(myLogoX, myLogoY, myLogo);
@@ -68,6 +83,12 @@ void QVideo::displayLogo()
 void QVideo::paintEvent(QPaintEvent *)
 {
     QImage frameBuffer = getScreenImage();
+    if (frameBuffer.isNull() || mySW <= 0 || mySH <= 0)
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), Qt::black);
+        return;
+    }
 
     const QSize actual = size();
     const double scaleX = double(actual.width()) / mySW;
@@ -229,6 +250,10 @@ void QVideo::mouseMoveEvent(QMouseEvent *event)
 
         const QPointF p = event->position();
         const QSize s = size();
+        if (s.width() <= 0 || s.height() <= 0)
+        {
+            return;
+        }
 
         const int newX = lround((p.x() / s.width()) * (iMaxX - iMinX) + iMinX);
         const int newY = lround((p.y() / s.height()) * (iMaxY - iMinY) + iMinY);

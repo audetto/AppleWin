@@ -32,6 +32,7 @@ public:
 
 signals:
     void endEmulator();
+    void memoryMayHaveChanged(); // emitted after the configuration changes
     void endFrame(const qint64 speed, const qint64 target);
 
 public slots:
@@ -104,16 +105,16 @@ private:
     void restartTimeCounters();
     void reloadOptions();
 
-    int myTimerID;
-    Preferences *myPreferences;
+    int myTimerID = 0;
+    Preferences *myPreferences = nullptr;
 
-    QLabel *mySaveStateLabel;
+    QLabel *mySaveStateLabel = nullptr;
 
     std::shared_ptr<QtFrame> myFrame;
     QElapsedTimer myElapsedTimer;
-    qint64 myStartCycles;
-    qint64 myOrgStartCycles;
-    QMdiSubWindow *myEmulatorWindow;
+    qint64 myStartCycles = 0;
+    qint64 myOrgStartCycles = 0;
+    QMdiSubWindow *myEmulatorWindow = nullptr;
 
     GlobalOptions myOptions;
 

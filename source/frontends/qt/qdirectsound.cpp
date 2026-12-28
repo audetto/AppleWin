@@ -6,6 +6,7 @@
 #include "linux/linuxsoundbuffer.h"
 #include <unordered_set>
 #include <memory>
+#include <stdexcept>
 
 #include <QIODevice>
 #include <QAudioFormat>
@@ -58,7 +59,15 @@ namespace
         // be explicit about the default device, since the other constructor
         // of QAudioSink has unpredictable behaviour
         QAudioDevice device = QMediaDevices::defaultAudioOutput();
+        if (device.isNull())
+        {
+            throw std::runtime_error("No audio output device");
+        }
         myAudioOutput = std::make_shared<QAudioSink>(device, audioFormat);
+        if (myAudioOutput->error() != QAudio::NoError)
+        {
+            throw std::runtime_error("Failed to create audio sink");
+        }
     }
 
     DirectSoundGenerator::~DirectSoundGenerator()
@@ -111,7 +120,7 @@ namespace
         LPVOID lpvAudioPtr1, DWORD dwAudioBytes1, LPVOID lpvAudioPtr2, DWORD dwAudioBytes2)
     {
         const HRESULT res = LinuxSoundBuffer::Unlock(lpvAudioPtr1, dwAudioBytes1, lpvAudioPtr2, dwAudioBytes2);
-        // without this, in Qt6, it does not recover fron an underrun
+        // without this, in Qt6, it does not recover from an underrun
         // https://github.com/qt/qtmultimedia/blob/c0c276b9013acac9214026c9645eee353d67f00e/src/multimedia/pulseaudio/qpulseaudiosink.cpp#L180
         emit readyRead();
         return res;

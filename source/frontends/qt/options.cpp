@@ -16,8 +16,10 @@
 #include "Configuration/IPropertySheet.h"
 #include "qtframe.h"
 
+#include <QDir>
 #include <QMessageBox>
 #include <QSettings>
+#include <QStandardPaths>
 
 namespace
 {
@@ -101,7 +103,9 @@ GlobalOptions GlobalOptions::fromQSettings()
     QSettings settings;
     GlobalOptions options;
 
-    options.screenshotTemplate = settings.value(REG_SCREENSHOT_TEMPLATE, "/tmp/qapple_%1.png").toString();
+    const QString defaultScreenshotTemplate =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)).filePath("qapple_%1.png");
+    options.screenshotTemplate = settings.value(REG_SCREENSHOT_TEMPLATE, defaultScreenshotTemplate).toString();
     options.gamepadName = settings.value(REG_GAMEPAD_NAME, QString()).toString();
     options.gamepadSquaring = settings.value(REG_GAMEPAD_SQUARING, true).toBool();
     options.slot0Card = settings.value(REG_SLOT0_CARD, 0).toInt();

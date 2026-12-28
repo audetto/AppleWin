@@ -56,9 +56,22 @@ namespace
      *
      */
 
-    bool isWayland()
+    QString getImageFilename(const GlobalOptions &options)
     {
-        return QApplication::platformName() == "wayland";
+        size_t counter = 0;
+
+        const size_t maximum = 10000;
+        while (counter < maximum)
+        {
+            const QString filename = options.screenshotTemplate.arg(counter, 5, 10, QChar('0'));
+            if (!QFile(filename).exists())
+            {
+                return filename;
+            }
+            ++counter;
+        }
+
+        return QString();
     }
 } // namespace
 
@@ -87,7 +100,7 @@ QApple::QApple(QWidget *parent)
 {
     ui->setupUi(this);
 
-    QIcon icon(QIcon::fromTheme(":/resources/APPLEWIN.ICO"));
+    QIcon icon(":/resources/APPLEWIN.ICO");
     this->setWindowIcon(icon);
 
     ui->actionStart->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
@@ -240,6 +253,11 @@ void QApple::restartTimeCounters()
 
 void QApple::on_actionStart_triggered()
 {
+    if (myTimerID)
+    {
+        return;
+    }
+
     // always restart with the same timer gap that was last used
     myTimerID = startTimer(myOptions.msGap, Qt::PreciseTimer);
     ui->actionPause->setEnabled(true);
@@ -302,6 +320,7 @@ void QApple::on_actionMemory_triggered()
 
     // need to close as it points to old memory
     connect(this, SIGNAL(endEmulator()), window, SLOT(close()));
+    connect(this, SIGNAL(memoryMayHaveChanged()), window, SLOT(close()));
 
     window->setWindowTitle("Memory viewer");
     window->show();
@@ -328,6 +347,9 @@ void QApple::on_actionOptions_triggered()
         setAppleWinPreferences(myFrame, currentData, newData);
         myOptions.setData(newData.options);
         reloadOptions();
+
+        // machine type, cards or RamWorks size may have reallocated memory
+        emit memoryMayHaveChanged();
     }
 }
 
@@ -340,6 +362,8 @@ void QApple::reloadOptions()
 
 void QApple::on_actionSave_state_triggered()
 {
+    PauseEmulator pause(this);
+
     Snapshot_SaveState();
 }
 
@@ -375,24 +399,6 @@ void QApple::on_actionAbout_triggered()
     QString qversion = QString::fromStdString(getVersion());
     QString message = QString("Apple II emulator\n\nBased on AppleWin %1\n").arg(qversion);
     QMessageBox::about(this, QApplication::applicationName(), message);
-}
-
-QString getImageFilename(const GlobalOptions &options)
-{
-    static size_t counter = 0;
-
-    const size_t maximum = 10000;
-    while (counter < maximum)
-    {
-        const QString filename = options.screenshotTemplate.arg(counter, 5, 10, QChar('0'));
-        if (!QFile(filename).exists())
-        {
-            return filename;
-        }
-        ++counter;
-    }
-
-    return QString();
 }
 
 void QApple::on_actionScreenshot_triggered()

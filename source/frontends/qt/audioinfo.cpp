@@ -31,7 +31,7 @@ void AudioInfo::updateInfo(const qint64 speed, const qint64 target)
     const std::vector<QDirectSound::SoundInfo> &info = QDirectSound::getAudioInfo();
 
     QString s;
-    s.reserve(1024); // empirically, enough for 2 MBs
+    s.reserve(1024); // empirically, enough for 2 Mockingboards
 
     s += "Voice   Channels  State  Volume  Buffer  Underruns\n";
     for (const auto &i : info)
