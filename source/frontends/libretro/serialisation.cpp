@@ -22,7 +22,7 @@ namespace
         const std::filesystem::path &getFilename() const;
 
     protected:
-        int myFD;
+        int myFD = -1;
         std::filesystem::path myFilename;
     };
 

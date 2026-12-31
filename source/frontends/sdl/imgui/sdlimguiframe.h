@@ -40,24 +40,24 @@ namespace sa2
         void ClearBackground();
         void DrawAppleVideo();
 
-        size_t myPitch;
-        size_t myOffset;
-        size_t myBorderlessWidth;
-        size_t myBorderlessHeight;
-        float myOriginalAspectRatio;
+        size_t myPitch = 0;
+        size_t myOffset = 0;
+        size_t myBorderlessWidth = 0;
+        size_t myBorderlessHeight = 0;
+        float myOriginalAspectRatio = 0.0f;
 
-        float myDeadTopZone; // for mouse position
-        bool myPresenting;   // VideoPresentScreen() is NOT REENTRANT
-        bool myShowMouseCursor;
+        float myDeadTopZone = 0.0f; // for mouse position
+        bool myPresenting = false;  // VideoPresentScreen() is NOT REENTRANT
+        bool myShowMouseCursor = true;
 
-        SDL_GLContext myGLContext;
-        ImTextureID myTexture;
+        SDL_GLContext myGLContext = nullptr;
+        ImTextureID myTexture = 0;
         ImTextureID myAppletiniTexture = 0;
         unsigned myAppletiniWidth = 0;
         unsigned myAppletiniHeight = 0;
 
         std::string myIniFileLocation;
-        ImFont *myDebuggerFont;
+        ImFont *myDebuggerFont = nullptr;
         ImGuiSettings mySettings;
     };
 

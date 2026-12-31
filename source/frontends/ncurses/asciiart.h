@@ -11,14 +11,10 @@ namespace na2
 
     struct Blocks
     {
-        Blocks()
-            : value(0)
-        {
-        }
+        Blocks() = default;
 
         Blocks(std::initializer_list<int> q)
         {
-            value = 0;
             for (auto it = rbegin(q); it != rend(q); ++it)
             {
                 value <<= 5;
@@ -48,7 +44,7 @@ namespace na2
             return 4;
         }
 
-        int value;
+        int value = 0;
     };
 
     class ASCIIArt
@@ -91,8 +87,8 @@ namespace na2
             Blocks values; // foreground: top left - top right - bottom left - bottom right
         };
 
-        int myRows;
-        int myColumns;
+        int myRows = 0;
+        int myColumns = 0;
         int myRequestedRows = 1;
         int myRequestedColumns = 1;
 

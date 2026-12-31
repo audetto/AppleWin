@@ -8,9 +8,6 @@ namespace common2
 {
 
     Timer::Timer()
-        : mySum(0)
-        , mySum2(0)
-        , myN(0)
     {
         tic();
     }

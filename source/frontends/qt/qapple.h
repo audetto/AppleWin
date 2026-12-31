@@ -96,7 +96,7 @@ private:
         ~PauseEmulator();
 
     private:
-        bool myWasRunning;
+        bool myWasRunning = false;
         QApple *myQApple;
     };
 

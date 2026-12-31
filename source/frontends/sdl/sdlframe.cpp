@@ -161,11 +161,6 @@ namespace sa2
         , myTargetGLSwap(options.glSwapInterval)
         , myPreserveAspectRatio(options.aspectRatio)
         , myFullscreen(options.fullscreen)
-        , myForceCapsLock(true)
-        , myMultiplier(1)
-        , myDragAndDropSlot(SLOT6)
-        , myDragAndDropDrive(DRIVE_1)
-        , myScrollLockFullSpeed(false)
         , myPortFwds(getPortFwds(options.natPortFwds))
     {
     }

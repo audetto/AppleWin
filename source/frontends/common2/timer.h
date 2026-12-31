@@ -18,9 +18,9 @@ namespace common2
     private:
         std::chrono::time_point<std::chrono::steady_clock> myT0;
 
-        double mySum;
-        double mySum2;
-        int myN;
+        double mySum = 0.0;
+        double mySum2 = 0.0;
+        int myN = 0;
     };
 
     std::ostream &operator<<(std::ostream &os, const Timer &timer);

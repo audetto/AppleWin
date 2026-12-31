@@ -11,20 +11,20 @@
 class GlobalOptions
 {
 public:
-    GlobalOptions(); // empty, uninitialised
+    GlobalOptions();
 
     static GlobalOptions fromQSettings();
 
     QString screenshotTemplate;
     QString gamepadName;
-    bool gamepadSquaring;
+    bool gamepadSquaring = false;
 
-    int slot0Card;
-    int ramWorksMemorySize;
-    int msGap;
-    int msFullSpeed;
+    int slot0Card = 0;
+    int ramWorksMemorySize = 0;
+    int msGap = 0;
+    int msFullSpeed = 0;
 
-    int msAudioBuffer;
+    int msAudioBuffer = 0;
 
     void setData(const GlobalOptions &data);
 };

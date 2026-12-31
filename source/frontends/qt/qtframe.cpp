@@ -19,7 +19,6 @@ QtFrame::QtFrame(Emulator *emulator, QMdiSubWindow *window)
     : LinuxFrame(true)
     , myEmulator(emulator)
     , myWindow(window)
-    , myForceRepaint(false)
 {
 }
 

@@ -72,13 +72,13 @@ namespace sa2
         int myTargetGLSwap;
         bool myPreserveAspectRatio;
         bool myFullscreen;
-        bool myForceCapsLock;
-        int myMultiplier;
+        bool myForceCapsLock = true;
+        int myMultiplier = 1;
 
-        size_t myDragAndDropSlot;
-        size_t myDragAndDropDrive;
+        size_t myDragAndDropSlot = SLOT6;
+        size_t myDragAndDropDrive = DRIVE_1;
 
-        bool myScrollLockFullSpeed;
+        bool myScrollLockFullSpeed = false;
 
         std::vector<PortFwd> myPortFwds;
 

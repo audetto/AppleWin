@@ -14,8 +14,6 @@ namespace na2
     const int ASCIIArt::PPQ = 8 * (2 * 7) / 4;
 
     ASCIIArt::ASCIIArt()
-        : myRows(0)
-        , myColumns(0)
     {
         // clang-format off
         myGlyphs.push_back(Unicode(L'\u2580', {PPQ, PPQ,   0,   0}));  // top half

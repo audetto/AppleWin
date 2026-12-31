@@ -12,8 +12,8 @@ namespace na2
         int getGrey(double foreground, double background) const;
 
     private:
-        int myFirstGRPair;
-        int myFirstHGRPair;
+        int myFirstGRPair = 0;
+        int myFirstHGRPair = 0;
 
         const int myNumberOfGRColors;
         const int myNumberOfGreys;

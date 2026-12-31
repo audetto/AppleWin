@@ -24,7 +24,7 @@ namespace na2
         double getAxis(int i) const override;
 
     private:
-        int myFD;
+        int myFD = -1;
         std::shared_ptr<libevdev> myDev;
 
         void process(const input_event &ev);
