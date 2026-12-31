@@ -5,6 +5,7 @@
 
 #include "Interface.h"
 #include "Core.h"
+#include "Appletini/AppletiniDisplay.h"
 
 #include <iostream>
 
@@ -70,6 +71,30 @@ namespace sa2
 
     void SDLRendererFrame::VideoPresentScreen()
     {
+        const AppletiniFrame appletini = AppletiniDisplayFrame();
+        if (appletini.pixels)
+        {
+            if (!myAppletiniTexture || myAppletiniWidth != appletini.width || myAppletiniHeight != appletini.height)
+            {
+                myAppletiniTexture.reset(
+                    SDL_CreateTexture(
+                        myRenderer.get(), ourPixelFormat, SDL_TEXTUREACCESS_STREAMING, appletini.width,
+                        appletini.height),
+                    SDL_DestroyTexture);
+                if (!myAppletiniTexture)
+                {
+                    throw std::runtime_error(decorateSDLError("SDL_CreateTexture"));
+                }
+                myAppletiniWidth = appletini.width;
+                myAppletiniHeight = appletini.height;
+            }
+            SDL_UpdateTexture(myAppletiniTexture.get(), nullptr, appletini.pixels, appletini.width * sizeof(uint32_t));
+            SDL_RenderClear(myRenderer.get());
+            SDL_RenderTexture(myRenderer.get(), myAppletiniTexture.get(), nullptr, nullptr);
+            SDL_RenderPresent(myRenderer.get());
+            return;
+        }
+
         SDL_UpdateTexture(myTexture.get(), nullptr, myFramebuffer.data(), myPitch);
         SDL_RenderClear(myRenderer.get());
         SDL_RenderTextureRotated(myRenderer.get(), myTexture.get(), &myRect, nullptr, 0.0, nullptr, SDL_FLIP_VERTICAL);

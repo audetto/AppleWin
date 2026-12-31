@@ -27,7 +27,16 @@ namespace sa2
         void ToggleMouseCursor() override;
 
     private:
-        void UpdateTexture();
+        struct VideoSource
+        {
+            ImTextureID texture;
+            ImVec2 uv0;
+            ImVec2 uv1;
+            float aspectRatio;
+        };
+
+        void UpdateFramebufferTexture();
+        VideoSource UpdateTexture();
         void ClearBackground();
         void DrawAppleVideo();
 
@@ -43,6 +52,9 @@ namespace sa2
 
         SDL_GLContext myGLContext;
         ImTextureID myTexture;
+        ImTextureID myAppletiniTexture = 0;
+        unsigned myAppletiniWidth = 0;
+        unsigned myAppletiniHeight = 0;
 
         std::string myIniFileLocation;
         ImFont *myDebuggerFont;

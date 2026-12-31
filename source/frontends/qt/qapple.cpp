@@ -10,6 +10,9 @@
 #include "NTSC.h"
 #include "SaveState.h"
 #include "Speaker.h"
+#include "Video.h"
+#include "Interface.h"
+#include "Appletini/AppletiniDisplay.h"
 
 #include "linux/benchmark.h"
 #include "linux/version.h"
@@ -215,7 +218,14 @@ void QApple::on_timer()
         SpkrUpdate(uActualCyclesExecuted);
 
         // in case we run more than 1 frame
-        g_dwCyclesThisFrame = g_dwCyclesThisFrame % dwClksPerFrame;
+        if (g_dwCyclesThisFrame >= dwClksPerFrame)
+        {
+            g_dwCyclesThisFrame %= dwClksPerFrame;
+            if (GetVideo().HasAppletiniVideo())
+            {
+                AppletiniVideoFrameBoundary();
+            }
+        }
         ++count;
     } while (cardManager.GetDisk2CardMgr().IsConditionForFullSpeed() && (myElapsedTimer.elapsed() < wallclockTargetMS));
 

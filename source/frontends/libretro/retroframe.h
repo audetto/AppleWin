@@ -31,15 +31,20 @@ namespace ra2
         virtual bool CanDoFullSpeed() override;
 
     private:
+        void updateGeometry(const size_t width, const size_t height);
+
         const size_t myLinePeriod;
 
         std::vector<uint8_t> myVideoBuffer;
+        std::vector<uint8_t> myAppletiniBuffer;
 
         size_t myPitch = 0;
         size_t myOffset = 0;
         size_t myHeight = 0;
         size_t myBorderlessWidth = 0;
         size_t myBorderlessHeight = 0;
+        size_t myCurrentWidth = 0;
+        size_t myCurrentHeight = 0;
         uint8_t *myFrameBuffer = nullptr;
 
         LPBYTE myMainMemoryReference = nullptr;
