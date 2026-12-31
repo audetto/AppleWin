@@ -26,4 +26,5 @@ int GetTimeFormat(LCID Locale, DWORD dwFlags, CONST SYSTEMTIME *lpTime, LPCSTR l
 
 DWORD timeGetTime();
 DWORD GetTickCount();
+uint64_t GetTickCount64();
 void GetLocalTime(SYSTEMTIME *t);

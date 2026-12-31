@@ -78,6 +78,11 @@ set(SOURCE_FILES
   StrFormat.cpp
   6522.cpp
   VidHD.cpp
+  Appletini.cpp
+  Appletini/AppletiniDisplay.cpp
+  Appletini/AppletiniTextOverlay.cpp
+  Appletini/AppletiniTextOverlayFont.cpp
+  Appletini/AppletiniVideo.cpp
   SSI263.cpp
   Speaker.cpp
   SoundCore.cpp
@@ -167,6 +172,13 @@ set(HEADER_FILES
   W5100.h
   6522.h
   VidHD.h
+  Appletini.h
+  Appletini/AppletiniDisplay.h
+  Appletini/AppletiniMemoryApi.h
+  Appletini/AppletiniSmartPort.h
+  Appletini/AppletiniTextOverlay.h
+  Appletini/AppletiniTextOverlayFont.h
+  Appletini/AppletiniVideo.h
   SSI263.h
   SSI263Synth.h
   Speaker.h

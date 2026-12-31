@@ -4,6 +4,8 @@ add_resources(source_files apple2roms
   IDR_DISK2_13SECTOR_FW               "DISK2-13sector.rom"
   IDR_DISK2_16SECTOR_FW               "DISK2.rom"
   IDR_SSC_FW                          "SSC.rom"
+  IDR_APPLETINI_C700                  "Appletini_C700.rom"
+  IDR_APPLETINI_C800                  "Appletini_C800.rom"
   IDR_HDDRVR_FW                       "Hddrvr.bin"
   IDR_HDDRVR_V2_FW                    "Hddrvr-v2.bin"
   IDR_HDC_SMARTPORT_FW                "HDC-SmartPort.bin"
