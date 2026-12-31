@@ -12,6 +12,8 @@
 #include "Log.h"
 #include "NTSC.h"
 #include "Speaker.h"
+#include "Video.h"
+#include "Appletini/AppletiniDisplay.h"
 
 #include "apple2roms_data.h"
 
@@ -129,7 +131,15 @@ namespace common2
             GetCardMgr().Update(executedCycles);
             SpkrUpdate(executedCycles);
 
-            g_dwCyclesThisFrame = (g_dwCyclesThisFrame + executedCycles) % dwClksPerFrame;
+            g_dwCyclesThisFrame += executedCycles;
+            if (g_dwCyclesThisFrame >= dwClksPerFrame)
+            {
+                g_dwCyclesThisFrame %= dwClksPerFrame;
+                if (GetVideo().HasAppletiniVideo())
+                {
+                    AppletiniVideoFrameBoundary();
+                }
+            }
 
         } while (totalCyclesExecuted < cyclesToExecute);
     }

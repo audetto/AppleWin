@@ -18,6 +18,7 @@
 #include "ParallelPrinter.h"
 #include "SaveState.h"
 #include "Uthernet2.h"
+#include "Appletini.h"
 #include "CopyProtectionDongles.h"
 
 #include "Tfe/PCapBackend.h"
@@ -80,6 +81,32 @@ namespace
                 }
             }
             ImGui::EndTable();
+        }
+    }
+
+    std::string getAppletiniClockLabel(const UINT hz)
+    {
+        switch (hz)
+        {
+        case 0:
+            return "Native (1.02 MHz)";
+        case kAppletiniTurbo:
+            return "Turbo";
+        case UINT_MAX:
+            return "Unlimited";
+        default:
+        {
+            char buf[32];
+            if (hz % 1000000 == 0)
+            {
+                snprintf(buf, sizeof(buf), "%u MHz", hz / 1000000);
+            }
+            else
+            {
+                snprintf(buf, sizeof(buf), "%.1f MHz", hz / 1.0e6);
+            }
+            return buf;
+        }
         }
     }
 
@@ -546,35 +573,44 @@ namespace sa2
                     ImGui::EndTabItem();
                 }
 
-                if (ImGui::BeginTabItem("Printer"))
+                if (ImGui::BeginTabItem("Video"))
                 {
-                    if (cardManager.IsParallelPrinterCardInstalled())
+                    Video &video = GetVideo();
+                    comboIterator1(
+                        "Video mode", video.GetVideoType(), getVideoTypes(),
+                        [&video, &frame](VideoType_e x)
+                        {
+                            video.SetVideoType(x);
+                            frame->ApplyVideoModeChange();
+                        });
+
+                    ImVec4 color = colorrefToImVec4(video.GetMonochromeRGB());
+                    if (ImGui::ColorEdit3("Monochrome Color", (float *)&color, 0))
                     {
-                        ParallelPrinterCard *card = cardManager.GetParallelPrinterCard();
-                        ImGui::LabelText("Printer file", "%s", card->GetFilename().c_str());
-                        ImGui::SameLine();
-                        if (ImGui::Button("Reset"))
-                        {
-                            card->Reset(true);
-                        }
-                        ImGui::Separator();
-                        bool printerAppend = card->GetPrinterAppend();
-                        if (ImGui::Checkbox("Append", &printerAppend))
-                        {
-                            card->SetPrinterAppend(printerAppend);
-                        }
+                        const COLORREF cr = imVec4ToColorref(color);
+                        video.SetMonochromeRGB(cr);
+                        frame->ApplyVideoModeChange();
+                    }
 
-                        bool filterUnprintable = card->GetFilterUnprintable();
-                        if (ImGui::Checkbox("Filter unprintable", &filterUnprintable))
-                        {
-                            card->SetFilterUnprintable(filterUnprintable);
-                        }
+                    bool scanLines = video.IsVideoStyle(VS_HALF_SCANLINES);
+                    if (ImGui::Checkbox("50% Scan lines", &scanLines))
+                    {
+                        setVideoStyle(video, VS_HALF_SCANLINES, scanLines);
+                        frame->ApplyVideoModeChange();
+                    }
 
-                        bool convertEncoding = card->GetConvertEncoding();
-                        if (ImGui::Checkbox("Convert encoding", &convertEncoding))
-                        {
-                            card->SetConvertEncoding(convertEncoding);
-                        }
+                    bool verticalBlend = video.IsVideoStyle(VS_COLOR_VERTICAL_BLEND);
+                    if (ImGui::Checkbox("Vertical blend", &verticalBlend))
+                    {
+                        setVideoStyle(video, VS_COLOR_VERTICAL_BLEND, verticalBlend);
+                        frame->ApplyVideoModeChange();
+                    }
+
+                    bool hertz50 = video.GetVideoRefreshRate() == VR_50HZ;
+                    if (ImGui::Checkbox("50Hz video", &hertz50))
+                    {
+                        video.SetVideoRefreshRate(hertz50 ? VR_50HZ : VR_60HZ);
+                        frame->ApplyVideoModeChange();
                     }
 
                     ImGui::EndTabItem();
@@ -650,44 +686,103 @@ namespace sa2
                     ImGui::EndTabItem();
                 }
 
-                if (ImGui::BeginTabItem("Video"))
+                if (cardManager.QuerySlot(SLOT7) == CT_Appletini)
                 {
-                    Video &video = GetVideo();
-                    comboIterator1(
-                        "Video mode", video.GetVideoType(), getVideoTypes(),
-                        [&video, &frame](VideoType_e x)
+                    if (ImGui::BeginTabItem("Appletini"))
+                    {
+                        if (AppletiniCard *appletiniCard = dynamic_cast<AppletiniCard *>(cardManager.GetObj(SLOT7)))
                         {
-                            video.SetVideoType(x);
-                            frame->ApplyVideoModeChange();
-                        });
+                            AppletiniSettings settings = appletiniCard->GetSettings();
+                            bool changed = false;
 
-                    ImVec4 color = colorrefToImVec4(video.GetMonochromeRGB());
-                    if (ImGui::ColorEdit3("Monochrome Color", (float *)&color, 0))
-                    {
-                        const COLORREF cr = imVec4ToColorref(color);
-                        video.SetMonochromeRGB(cr);
-                        frame->ApplyVideoModeChange();
+                            if (ImGui::BeginCombo("CPU speed", getAppletiniClockLabel(settings.clockHz).c_str()))
+                            {
+                                for (const UINT hz : AppletiniSettings::clockChoices)
+                                {
+                                    const bool selected = (hz == settings.clockHz);
+                                    if (ImGui::Selectable(getAppletiniClockLabel(hz).c_str(), selected))
+                                    {
+                                        settings.clockHz = hz;
+                                        changed = true;
+                                    }
+                                    if (selected)
+                                    {
+                                        ImGui::SetItemDefaultFocus();
+                                    }
+                                }
+                                ImGui::EndCombo();
+                            }
+
+                            const bool disableRamWorks = !IsAppleIIe(GetApple2Type());
+                            if (disableRamWorks)
+                            {
+                                ImGui::BeginDisabled();
+                            }
+                            static const std::map<UINT, std::string> ramWorksOptions = {
+                                {0, "Disabled"},
+                                {8, "8 MB"},
+                                {16, "16 MB"},
+                            };
+                            comboIterator1(
+                                "RamWorks", settings.ramWorksMB, ramWorksOptions,
+                                [&settings, &changed](UINT mb)
+                                {
+                                    settings.ramWorksMB = mb;
+                                    changed = true;
+                                });
+                            if (disableRamWorks)
+                            {
+                                ImGui::EndDisabled();
+                            }
+
+                            if (ImGui::Checkbox("Ignore $C074 speed control", &settings.ignoreC074))
+                            {
+                                changed = true;
+                            }
+
+                            if (ImGui::Checkbox("RAM32 SmartPort volume", &settings.ram32))
+                            {
+                                changed = true;
+                            }
+
+                            if (changed)
+                            {
+                                appletiniCard->ApplySettings(settings);
+                            }
+                        }
+                        ImGui::EndTabItem();
                     }
+                }
 
-                    bool scanLines = video.IsVideoStyle(VS_HALF_SCANLINES);
-                    if (ImGui::Checkbox("50% Scan lines", &scanLines))
+                if (ImGui::BeginTabItem("Printer"))
+                {
+                    if (cardManager.IsParallelPrinterCardInstalled())
                     {
-                        setVideoStyle(video, VS_HALF_SCANLINES, scanLines);
-                        frame->ApplyVideoModeChange();
-                    }
+                        ParallelPrinterCard *card = cardManager.GetParallelPrinterCard();
+                        ImGui::LabelText("Printer file", "%s", card->GetFilename().c_str());
+                        ImGui::SameLine();
+                        if (ImGui::Button("Reset"))
+                        {
+                            card->Reset(true);
+                        }
+                        ImGui::Separator();
+                        bool printerAppend = card->GetPrinterAppend();
+                        if (ImGui::Checkbox("Append", &printerAppend))
+                        {
+                            card->SetPrinterAppend(printerAppend);
+                        }
 
-                    bool verticalBlend = video.IsVideoStyle(VS_COLOR_VERTICAL_BLEND);
-                    if (ImGui::Checkbox("Vertical blend", &verticalBlend))
-                    {
-                        setVideoStyle(video, VS_COLOR_VERTICAL_BLEND, verticalBlend);
-                        frame->ApplyVideoModeChange();
-                    }
+                        bool filterUnprintable = card->GetFilterUnprintable();
+                        if (ImGui::Checkbox("Filter unprintable", &filterUnprintable))
+                        {
+                            card->SetFilterUnprintable(filterUnprintable);
+                        }
 
-                    bool hertz50 = video.GetVideoRefreshRate() == VR_50HZ;
-                    if (ImGui::Checkbox("50Hz video", &hertz50))
-                    {
-                        video.SetVideoRefreshRate(hertz50 ? VR_50HZ : VR_60HZ);
-                        frame->ApplyVideoModeChange();
+                        bool convertEncoding = card->GetConvertEncoding();
+                        if (ImGui::Checkbox("Convert encoding", &convertEncoding))
+                        {
+                            card->SetConvertEncoding(convertEncoding);
+                        }
                     }
 
                     ImGui::EndTabItem();

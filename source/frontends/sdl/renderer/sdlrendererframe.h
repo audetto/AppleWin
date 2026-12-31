@@ -25,9 +25,12 @@ namespace sa2
 
         SDL_FRect myRect;
         int myPitch;
+        unsigned myAppletiniWidth = 0;
+        unsigned myAppletiniHeight = 0;
 
         std::shared_ptr<SDL_Renderer> myRenderer;
         std::shared_ptr<SDL_Texture> myTexture;
+        std::shared_ptr<SDL_Texture> myAppletiniTexture;
     };
 
 } // namespace sa2

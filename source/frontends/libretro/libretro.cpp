@@ -243,10 +243,11 @@ void retro_get_system_av_info(retro_system_av_info *info)
 
     const size_t linePeriod = ourGame->getFrameBufferLinePeriod();
 
+    const unsigned scale = video.HasAppletiniVideo() ? 2 : 1;
     info->geometry.base_width = video.GetFrameBufferBorderlessWidth();
     info->geometry.base_height = video.GetFrameBufferBorderlessHeight() / linePeriod;
-    info->geometry.max_width = video.GetFrameBufferBorderlessWidth();
-    info->geometry.max_height = video.GetFrameBufferBorderlessHeight() / linePeriod;
+    info->geometry.max_width = info->geometry.base_width * scale;
+    info->geometry.max_height = info->geometry.base_height * scale;
     info->geometry.aspect_ratio = float(info->geometry.base_width) / float(info->geometry.base_height * linePeriod);
 
     info->timing.fps = ra2::Game::FPS;

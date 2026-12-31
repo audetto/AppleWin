@@ -12,6 +12,24 @@
 #include "Core.h"
 #include "Video.h"
 #include "Interface.h"
+#include "Appletini/AppletiniDisplay.h"
+
+namespace
+{
+
+    QImage getAppletiniImage()
+    {
+        const AppletiniFrame appletini = AppletiniDisplayFrame();
+        if (!appletini.pixels)
+        {
+            return QImage();
+        }
+        return QImage(
+            reinterpret_cast<const uchar *>(appletini.pixels), appletini.width, appletini.height,
+            QImage::Format_ARGB32_Premultiplied);
+    }
+
+} // namespace
 
 QVideo::QVideo(QWidget *parent)
     : QVIDEO_BASECLASS(parent)
@@ -56,6 +74,12 @@ QImage QVideo::getScreenImage() const
 
 QImage QVideo::getScreen() const
 {
+    const QImage appletini = getAppletiniImage();
+    if (!appletini.isNull())
+    {
+        return appletini.copy();
+    }
+
     QImage frameBuffer = getScreenImage();
     if (frameBuffer.isNull())
     {
@@ -82,6 +106,14 @@ void QVideo::displayLogo()
 
 void QVideo::paintEvent(QPaintEvent *)
 {
+    const QImage appletini = getAppletiniImage();
+    if (!appletini.isNull())
+    {
+        QPainter painter(this);
+        painter.drawImage(rect(), appletini);
+        return;
+    }
+
     QImage frameBuffer = getScreenImage();
     if (frameBuffer.isNull() || mySW <= 0 || mySH <= 0)
     {

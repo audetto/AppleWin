@@ -10,6 +10,7 @@
 
 #include "Interface.h"
 #include "Core.h"
+#include "Appletini/AppletiniDisplay.h"
 
 #include <iostream>
 
@@ -144,6 +145,7 @@ namespace sa2
     SDLImGuiFrame::~SDLImGuiFrame()
     {
         glDeleteTextures(1, &myTexture);
+        glDeleteTextures(1, &myAppletiniTexture);
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
@@ -155,6 +157,10 @@ namespace sa2
         SDLFrame::Initialize(resetVideoState);
         glDeleteTextures(1, &myTexture);
         glGenTextures(1, &myTexture);
+        glDeleteTextures(1, &myAppletiniTexture);
+        myAppletiniTexture = 0;
+        myAppletiniWidth = 0;
+        myAppletiniHeight = 0;
 
         Video &video = GetVideo();
 
@@ -172,7 +178,7 @@ namespace sa2
         allocateTexture(myTexture, myBorderlessWidth, myBorderlessHeight);
     }
 
-    void SDLImGuiFrame::UpdateTexture()
+    void SDLImGuiFrame::UpdateFramebufferTexture()
     {
         loadTextureFromData(myTexture, myFramebuffer.data() + myOffset, myBorderlessWidth, myBorderlessHeight, myPitch);
     }
@@ -189,12 +195,33 @@ namespace sa2
         glClear(GL_COLOR_BUFFER_BIT);
     }
 
+    SDLImGuiFrame::VideoSource SDLImGuiFrame::UpdateTexture()
+    {
+        const AppletiniFrame appletini = AppletiniDisplayFrame();
+        if (appletini.pixels)
+        {
+            if (!myAppletiniTexture || myAppletiniWidth != appletini.width || myAppletiniHeight != appletini.height)
+            {
+                if (!myAppletiniTexture)
+                {
+                    glGenTextures(1, &myAppletiniTexture);
+                }
+                myAppletiniWidth = appletini.width;
+                myAppletiniHeight = appletini.height;
+                allocateTexture(myAppletiniTexture, myAppletiniWidth, myAppletiniHeight);
+            }
+            loadTextureFromData(
+                myAppletiniTexture, reinterpret_cast<const uint8_t *>(appletini.pixels), appletini.width,
+                appletini.height, appletini.width);
+            return {myAppletiniTexture, ImVec2(0, 0), ImVec2(1, 1), float(appletini.width) / float(appletini.height)};
+        }
+
+        UpdateFramebufferTexture();
+        return {myTexture, ImVec2(0, 1), ImVec2(1, 0), myOriginalAspectRatio};
+    }
+
     void SDLImGuiFrame::DrawAppleVideo()
     {
-        // need to flip the texture vertically
-        const ImVec2 uv0(0, 1);
-        const ImVec2 uv1(1, 0);
-
         const float menuBarHeight = mySettings.drawMenuBar(this, !myFullscreen);
         myDeadTopZone = menuBarHeight;
 
@@ -202,14 +229,14 @@ namespace sa2
         {
             if (ImGui::Begin("Apple II"))
             {
-                UpdateTexture();
-                ImGui::Image(myTexture, ImGui::GetContentRegionAvail(), uv0, uv1);
+                const VideoSource source = UpdateTexture();
+                ImGui::Image(source.texture, ImGui::GetContentRegionAvail(), source.uv0, source.uv1);
             }
             ImGui::End();
         }
         else
         {
-            UpdateTexture();
+            const VideoSource source = UpdateTexture();
 
             // draw on the background
             ImGuiIO &io = ImGui::GetIO();
@@ -219,10 +246,10 @@ namespace sa2
             if (myPreserveAspectRatio)
             {
                 // scale & center
-                correctAspectRatio(p_min, p_max, myOriginalAspectRatio);
+                correctAspectRatio(p_min, p_max, source.aspectRatio);
             }
 
-            ImGui::GetBackgroundDrawList()->AddImage(myTexture, p_min, p_max, uv0, uv1);
+            ImGui::GetBackgroundDrawList()->AddImage(source.texture, p_min, p_max, source.uv0, source.uv1);
         }
     }
 

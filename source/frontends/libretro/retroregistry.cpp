@@ -250,6 +250,7 @@ namespace
                 {
                     {"Empty", CT_Empty},
                     {"Hard Disk Controller", CT_GenericHDD},
+                    {"Appletini ONE", CT_Appletini},
                 },
                 "Hard Disk Controller",
             },
