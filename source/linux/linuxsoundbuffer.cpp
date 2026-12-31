@@ -16,7 +16,6 @@ namespace
 
 LinuxSoundBuffer::LinuxSoundBuffer(DWORD dwBufferSize, DWORD nSampleRate, int nChannels, LPCSTR pszVoiceName)
     : mySoundBuffer(dwBufferSize)
-    , myNumberOfUnderruns(0)
     , myBufferSize(dwBufferSize)
     , mySampleRate(nSampleRate)
     , myChannels(nChannels)

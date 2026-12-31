@@ -32,11 +32,11 @@ namespace common2
         const bool myFixedSpeed;
 
         std::chrono::time_point<std::chrono::steady_clock> myStartTime;
-        int64_t myStartCycles;
-        int64_t myOrgStartCycles;
-        double myAudioSpeed;
+        int64_t myStartCycles = 0;
+        int64_t myOrgStartCycles = 0;
+        double myAudioSpeed = 0.0;
 
-        int64_t myTotalFeedbackCycles;
+        int64_t myTotalFeedbackCycles = 0;
     };
 
 } // namespace common2

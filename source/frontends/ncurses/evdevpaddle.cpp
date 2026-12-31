@@ -17,8 +17,7 @@ namespace na2
 {
 
     EvDevPaddle::EvDevPaddle(const std::string &device)
-        : myFD(-1)
-        , myButtonCodes(2)
+        : myButtonCodes(2)
         , myAxisCodes(2)
         , myAxisMins(2)
         , myAxisMaxs(2)

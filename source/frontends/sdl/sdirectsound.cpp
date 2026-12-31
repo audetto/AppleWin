@@ -70,7 +70,7 @@ namespace
 
     private:
         void audioCallback2(uint8_t *stream, int len);
-        SDL_AudioDeviceID myAudioDevice;
+        SDL_AudioDeviceID myAudioDevice = 0;
 
         static void staticAudioCallback3(
             void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount);
@@ -78,10 +78,10 @@ namespace
         std::vector<uint8_t> myCallbackBuffer;
 
         std::vector<uint8_t> myMixerBuffer;
-        SDL_AudioSpec myAudioSpec;
-        int mySilence;
+        SDL_AudioSpec myAudioSpec = {};
+        int mySilence = 0;
 
-        size_t myBytesPerSecond;
+        size_t myBytesPerSecond = 0;
 
         uint8_t *mixBufferTo(uint8_t *stream);
     };
@@ -134,11 +134,7 @@ namespace
         DWORD dwBufferSize, DWORD nSampleRate, int nChannels, LPCSTR pszVoiceName, const char *deviceName,
         const size_t ms)
         : LinuxSoundBuffer(dwBufferSize, nSampleRate, nChannels, pszVoiceName)
-        , myAudioDevice(0)
-        , myBytesPerSecond(0)
     {
-        SDL_zero(myAudioSpec);
-
         // the audio callback must not allocate in the common case
         myMixerBuffer.reserve(dwBufferSize);
 

@@ -19,7 +19,7 @@ private:
     LONG myVolume = 0;
 
     // updated by the callback
-    std::atomic_size_t myNumberOfUnderruns;
+    std::atomic_size_t myNumberOfUnderruns = 0;
     mutable std::mutex myMutex;
 
 protected:

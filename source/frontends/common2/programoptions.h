@@ -29,7 +29,7 @@ namespace common2
         std::string snapshotFilename;
         bool loadSnapshot = false;
 
-        int memclear;
+        int memclear = 0;
 
         bool log = false;
 

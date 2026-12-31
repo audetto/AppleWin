@@ -98,7 +98,6 @@ QApple::PauseEmulator::~PauseEmulator()
 
 QApple::QApple(QWidget *parent)
     : QMainWindow(parent)
-    , myTimerID(0)
     , ui(new Ui::QApple)
 {
     ui->setupUi(this);

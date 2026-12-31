@@ -35,8 +35,8 @@ namespace sa2
         bool myShowShortcuts = false;
         bool myShowDiskTab = false;
 
-        int mySpeakerVolume;
-        int myMockingboardVolume;
+        int mySpeakerVolume = 0;
+        int myMockingboardVolume = 0;
 
         size_t myOpenSlot = 0;
         size_t myOpenDrive = 0;

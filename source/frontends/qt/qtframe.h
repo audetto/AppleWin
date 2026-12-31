@@ -33,7 +33,7 @@ public:
 private:
     Emulator *myEmulator;
     QMdiSubWindow *myWindow;
-    bool myForceRepaint;
+    bool myForceRepaint = false;
 
     std::pair<const unsigned char *, unsigned int> GetResourceData(WORD id) const override;
 };

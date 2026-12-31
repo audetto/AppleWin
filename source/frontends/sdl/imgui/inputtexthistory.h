@@ -26,7 +26,7 @@ namespace sa2
         char myInputBuffer[CONSOLE_WIDTH] = "";
         int inputTextCallback(ImGuiInputTextCallbackData *data);
 
-        size_t myHistoryPos;
+        size_t myHistoryPos = 0;
         std::vector<std::string> myHistory;
     };
 

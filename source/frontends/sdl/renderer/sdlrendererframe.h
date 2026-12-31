@@ -23,8 +23,8 @@ namespace sa2
     private:
         static constexpr SDL_PixelFormat ourPixelFormat = SDL_PIXELFORMAT_ARGB8888;
 
-        SDL_FRect myRect;
-        int myPitch;
+        SDL_FRect myRect = {};
+        int myPitch = 0;
         unsigned myAppletiniWidth = 0;
         unsigned myAppletiniHeight = 0;
 

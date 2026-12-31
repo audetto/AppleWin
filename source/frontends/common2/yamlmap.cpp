@@ -19,7 +19,7 @@ namespace
 
     struct YamlParser
     {
-        yaml_parser_t parser;
+        yaml_parser_t parser = {};
 
         YamlParser()
         {
@@ -66,7 +66,7 @@ namespace
 
     struct YamlEmitter
     {
-        yaml_emitter_t emitter;
+        yaml_emitter_t emitter = {};
 
         YamlEmitter()
         {

@@ -52,8 +52,6 @@ namespace sa2
 
     SDLImGuiFrame::SDLImGuiFrame(const common2::EmulatorOptions &options)
         : SDLFrame(options)
-        , myPresenting(false)
-        , myShowMouseCursor(true)
     {
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SA2_CONTEXT_FLAGS);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SA2_CONTEXT_PROFILE_MASK);
@@ -137,9 +135,6 @@ namespace sa2
             ImGui::DestroyContext();
             throw std::runtime_error("ImGui_ImplOpenGL3_Init failed (check the GL_* lines above)");
         }
-
-        myDeadTopZone = 0;
-        myTexture = 0;
     }
 
     SDLImGuiFrame::~SDLImGuiFrame()
