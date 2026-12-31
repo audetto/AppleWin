@@ -141,7 +141,7 @@ namespace sa2
     {
         CardManager &cardManager = GetCardMgr();
         Video &video = GetVideo();
-        const bool oldHasVid = video.HasVidHD();
+        const bool oldHasExtendedVideo = video.HasExtendedVideo();
         switch (slot)
         {
         case 3:
@@ -162,7 +162,7 @@ namespace sa2
         // a bit of a heavy call, but nothing simpler is available now
         MemInitializeIO();
 
-        if (oldHasVid != video.HasVidHD())
+        if (oldHasExtendedVideo != video.HasExtendedVideo())
         {
             frame->Destroy();
             frame->Initialize(true);

@@ -71,6 +71,7 @@ namespace
             break;
         }
         case CT_GenericHDD:
+        case CT_Appletini:
         {
             if (checkExtension(frame, filename, {".hdv", ".po", ".2mg", ".2img", ".gz", ".zip"}))
             {

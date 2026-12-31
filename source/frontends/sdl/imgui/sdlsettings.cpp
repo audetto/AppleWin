@@ -475,7 +475,7 @@ namespace sa2
                                     ImGui::PopID();
                                 }
                             }
-                            else if (cardManager.QuerySlot(slot) == CT_GenericHDD)
+                            else if (HarddiskInterfaceCard::SupportsDiskImages(cardManager.QuerySlot(slot)))
                             {
                                 HarddiskInterfaceCard *pHarddiskCard =
                                     dynamic_cast<HarddiskInterfaceCard *>(cardManager.GetObj(slot));

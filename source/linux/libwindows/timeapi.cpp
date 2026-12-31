@@ -20,12 +20,16 @@ DWORD timeGetTime()
 }
 
 /// Returns the number of ticks since an undefined time (usually system startup).
-DWORD GetTickCount()
+uint64_t GetTickCount64()
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    const uint64_t ticks = (uint64_t)(ts.tv_nsec / 1000000) + ((uint64_t)ts.tv_sec * 1000ull);
-    return ticks;
+    return (uint64_t)(ts.tv_nsec / 1000000) + ((uint64_t)ts.tv_sec * 1000ull);
+}
+
+DWORD GetTickCount()
+{
+    return static_cast<DWORD>(GetTickCount64());
 }
 
 void GetLocalTime(SYSTEMTIME *t)
