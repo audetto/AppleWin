@@ -46,6 +46,8 @@ namespace sa2
         const common2::Speed &getSpeed() const;
 
         void SaveSnapshot();
+        void RequestRestart();
+        void ProcessPendingRestart();
 
         void UpdateVSync(const int interval);
         virtual std::optional<int> getVSync() const = 0;
@@ -84,6 +86,7 @@ namespace sa2
         size_t myDragAndDropDrive = DRIVE_1;
 
         bool myScrollLockFullSpeed = false;
+        bool myRestartPending = false;
 
         std::vector<PortFwd> myPortFwds;
 

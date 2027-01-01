@@ -116,6 +116,8 @@ namespace
                 myRefreshScreenTimer.toc();
             }
 
+            myData->myFrame->ProcessPendingRestart();
+
             myFrameTimer.toc();
             const bool quit = myData->myFrame->Quit();
             return quit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;

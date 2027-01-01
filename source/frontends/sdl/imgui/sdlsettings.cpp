@@ -17,6 +17,7 @@
 #include "Memory.h"
 #include "ParallelPrinter.h"
 #include "SaveState.h"
+#include "NetworkCard.h"
 #include "Uthernet2.h"
 #include "Appletini.h"
 #include "CopyProtectionDongles.h"
@@ -155,6 +156,35 @@ namespace sa2
         if (ImGui::Begin("Settings", &myShowSettings))
         {
             CardManager &cardManager = GetCardMgr();
+            CConfigNeedingRestart &pending = frame->GetPendingConfig();
+
+            if (frame->HardwareChanged())
+            {
+                ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor(180, 0, 0));
+                if (ImGui::Button("Apply & Restart"))
+                {
+                    frame->RequestRestart();
+                }
+                ImGui::PopStyleColor(1);
+                if (ImGui::IsItemHovered())
+                {
+                    const std::string changes = frame->DescribeHardwareChanges();
+                    if (!changes.empty())
+                    {
+                        ImGui::BeginTooltip();
+                        ImGui::TextUnformatted(changes.c_str());
+                        ImGui::EndTooltip();
+                    }
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Discard"))
+                {
+                    frame->DiscardPendingConfig();
+                }
+                ImGui::SameLine();
+                ImGui::TextUnformatted("Hardware changes require restart");
+                ImGui::Separator();
+            }
 
             if (ImGui::BeginTabBar("Settings"))
             {
@@ -231,7 +261,7 @@ namespace sa2
                     }
                     if (ImGui::Button("Restart"))
                     {
-                        frame->Restart();
+                        frame->RequestRestart();
                     }
                     ImGui::PopStyleColor(1);
 
@@ -303,14 +333,10 @@ namespace sa2
                 if (ImGui::BeginTabItem("Hardware"))
                 {
                     comboIterator1(
-                        "Model", GetApple2Type(), getAapple2Types(),
-                        [](eApple2Type x)
-                        {
-                            SetApple2Type(x);
-                            REGSAVE(REGVALUE_APPLE2_TYPE, x);
-                        });
+                        "Model", pending.m_Apple2Type, getAapple2Types(),
+                        [&pending](eApple2Type x) { pending.SetApple2Type(x); });
 
-                    ImGui::LabelText("CPU", "%s", getCPUName(GetMainCpu()).c_str());
+                    ImGui::LabelText("CPU", "%s", getCPUName(pending.m_CpuType).c_str());
                     ImGui::LabelText("Mode", "%s", getAppModeName(g_nAppMode).c_str());
 
                     ImGui::Separator();
@@ -318,25 +344,42 @@ namespace sa2
                     ImGui::LabelText("Slot", "Card");
                     for (size_t slot = SLOT1; slot < NUM_SLOTS; ++slot)
                     {
-                        const SS_CARDTYPE current = cardManager.QuerySlot(slot);
                         comboIterator2(
-                            std::to_string(slot).c_str(), current, getCardsForSlot(slot), getCardName,
-                            [slot, &frame](SS_CARDTYPE x) { insertCard(slot, x, frame); });
+                            std::to_string(slot).c_str(), pending.m_Slot[slot], getCardsForSlot(slot, pending.m_Slot),
+                            getCardName,
+                            [&pending, slot](SS_CARDTYPE x)
+                            {
+                                const bool hadUthernet = pending.HasUthernet();
+                                pending.m_Slot[slot] = x;
+                                if (!hadUthernet && (x == CT_Uthernet || x == CT_Uthernet2))
+                                {
+                                    pending.m_tfeInterface = PCapBackend::GetRegistryInterface(slot);
+                                    pending.m_tfeVirtualDNS = Uthernet2::GetRegistryVirtualDNS(slot);
+                                }
+                            });
                     }
 
                     ImGui::Separator();
 
                     {
                         // Expansion
-                        const SS_CARDTYPE expansion = GetCurrentExpansionMemType();
                         comboIterator2(
-                            "Expansion", expansion, getExpansionCards(), getCardName,
-                            [](SS_CARDTYPE x) { setExpansionCard(x); });
+                            "Expansion", pending.m_SlotAux, getExpansionCards(), getCardName,
+                            [&pending](SS_CARDTYPE x) { pending.m_SlotAux = x; });
 
-                        int ramWorksMemorySize = GetRamWorksMemorySize();
+                        const bool disableRamWorks = pending.m_SlotAux != CT_RamWorksIII;
+                        if (disableRamWorks)
+                        {
+                            ImGui::BeginDisabled();
+                        }
+                        int ramWorksMemorySize = pending.m_RamWorksMemorySize;
                         if (ImGui::SliderInt("RamWorks size", &ramWorksMemorySize, 1, kMaxExMemoryBanks))
                         {
-                            SetRamWorksMemorySize(ramWorksMemorySize);
+                            pending.m_RamWorksMemorySize = ramWorksMemorySize;
+                        }
+                        if (disableRamWorks)
+                        {
+                            ImGui::EndDisabled();
                         }
                     }
 
@@ -350,13 +393,16 @@ namespace sa2
                             RegSetConfigGameIOConnectorNewDongleType(GAME_IO_CONNECTOR, x);
                         });
 
-                    const UINT uthernetSlot = SLOT3;
+                    const bool hasUthernet = pending.HasUthernet();
+
+                    if (!hasUthernet)
+                    {
+                        ImGui::BeginDisabled();
+                    }
 
                     if (PCapBackend::tfe_is_npcap_loaded())
                     {
-                        const std::string current_interface = PCapBackend::GetRegistryInterface(uthernetSlot);
-
-                        if (ImGui::BeginCombo("pcap", current_interface.c_str()))
+                        if (ImGui::BeginCombo("pcap", pending.m_tfeInterface.c_str()))
                         {
                             std::vector<std::string> ifaces;
                             if (PCapBackend::tfe_enumadapter_open())
@@ -372,12 +418,10 @@ namespace sa2
 
                                 for (const auto &iface : ifaces)
                                 {
-                                    const bool isSelected = iface == current_interface;
+                                    const bool isSelected = iface == pending.m_tfeInterface;
                                     if (ImGui::Selectable(iface.c_str(), isSelected))
                                     {
-                                        // the following line interacts with tfe_enumadapter, so we must run it outside
-                                        // the above loop
-                                        PCapBackend::SetRegistryInterface(uthernetSlot, iface);
+                                        pending.m_tfeInterface = iface;
                                     }
                                     if (isSelected)
                                     {
@@ -389,10 +433,11 @@ namespace sa2
                         }
                     }
 
-                    bool virtualDNS = Uthernet2::GetRegistryVirtualDNS(uthernetSlot);
-                    if (ImGui::Checkbox("Virtual DNS", &virtualDNS))
+                    ImGui::Checkbox("Virtual DNS", &pending.m_tfeVirtualDNS);
+
+                    if (!hasUthernet)
                     {
-                        Uthernet2::SetRegistryVirtualDNS(uthernetSlot, virtualDNS);
+                        ImGui::EndDisabled();
                     }
 
                     ImGui::EndTabItem();
@@ -606,11 +651,10 @@ namespace sa2
                         frame->ApplyVideoModeChange();
                     }
 
-                    bool hertz50 = video.GetVideoRefreshRate() == VR_50HZ;
+                    bool hertz50 = pending.m_videoRefreshRate == VR_50HZ;
                     if (ImGui::Checkbox("50Hz video", &hertz50))
                     {
-                        video.SetVideoRefreshRate(hertz50 ? VR_50HZ : VR_60HZ);
-                        frame->ApplyVideoModeChange();
+                        pending.m_videoRefreshRate = hertz50 ? VR_50HZ : VR_60HZ;
                     }
 
                     ImGui::EndTabItem();
@@ -692,18 +736,18 @@ namespace sa2
                     {
                         if (AppletiniCard *appletiniCard = dynamic_cast<AppletiniCard *>(cardManager.GetObj(SLOT7)))
                         {
-                            AppletiniSettings settings = appletiniCard->GetSettings();
-                            bool changed = false;
+                            AppletiniSettings liveSettings = appletiniCard->GetSettings();
+                            bool liveChanged = false;
 
-                            if (ImGui::BeginCombo("CPU speed", getAppletiniClockLabel(settings.clockHz).c_str()))
+                            if (ImGui::BeginCombo("CPU speed", getAppletiniClockLabel(liveSettings.clockHz).c_str()))
                             {
                                 for (const UINT hz : AppletiniSettings::clockChoices)
                                 {
-                                    const bool selected = (hz == settings.clockHz);
+                                    const bool selected = (hz == liveSettings.clockHz);
                                     if (ImGui::Selectable(getAppletiniClockLabel(hz).c_str(), selected))
                                     {
-                                        settings.clockHz = hz;
-                                        changed = true;
+                                        liveSettings.clockHz = hz;
+                                        liveChanged = true;
                                     }
                                     if (selected)
                                     {
@@ -713,7 +757,7 @@ namespace sa2
                                 ImGui::EndCombo();
                             }
 
-                            const bool disableRamWorks = !IsAppleIIe(GetApple2Type());
+                            const bool disableRamWorks = !IsAppleIIe(pending.m_Apple2Type);
                             if (disableRamWorks)
                             {
                                 ImGui::BeginDisabled();
@@ -724,30 +768,26 @@ namespace sa2
                                 {16, "16 MB"},
                             };
                             comboIterator1(
-                                "RamWorks", settings.ramWorksMB, ramWorksOptions,
-                                [&settings, &changed](UINT mb)
-                                {
-                                    settings.ramWorksMB = mb;
-                                    changed = true;
-                                });
+                                "RamWorks", pending.m_appletini.ramWorksMB, ramWorksOptions,
+                                [&pending](UINT mb) { pending.m_appletini.ramWorksMB = mb; });
                             if (disableRamWorks)
                             {
                                 ImGui::EndDisabled();
                             }
 
-                            if (ImGui::Checkbox("Ignore $C074 speed control", &settings.ignoreC074))
+                            if (ImGui::Checkbox("Ignore $C074 speed control", &liveSettings.ignoreC074))
                             {
-                                changed = true;
+                                liveChanged = true;
                             }
 
-                            if (ImGui::Checkbox("RAM32 SmartPort volume", &settings.ram32))
+                            if (ImGui::Checkbox("RAM32 SmartPort volume", &liveSettings.ram32))
                             {
-                                changed = true;
+                                liveChanged = true;
                             }
 
-                            if (changed)
+                            if (liveChanged)
                             {
-                                appletiniCard->ApplySettings(settings);
+                                appletiniCard->ApplySettings(liveSettings);
                             }
                         }
                         ImGui::EndTabItem();

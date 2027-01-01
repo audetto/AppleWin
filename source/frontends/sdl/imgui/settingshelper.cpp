@@ -1,17 +1,10 @@
 #include "StdAfx.h"
 #include "CardManager.h"
-#include "Registry.h"
-#include "Core.h"
-#include "Memory.h"
-#include "Interface.h"
 #include "Debugger/Debug.h"
 
 #include "frontends/sdl/imgui/settingshelper.h"
 #include "frontends/sdl/imgui/glselector.h"
 #include "imgui_internal.h"
-
-// not very orthodox
-void CreateLanguageCard(void);
 
 namespace
 {
@@ -94,18 +87,10 @@ namespace sa2
         return getNameOrUnknown(appModes, mode);
     }
 
-    std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot)
+    std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot, const SS_CARDTYPE currConfig[NUM_SLOTS])
     {
-        CardManager &cardManager = GetCardMgr();
-        SS_CARDTYPE currConfig[NUM_SLOTS];
-
-        for (size_t i = 0; i < NUM_SLOTS; i++)
-        {
-            currConfig[i] = cardManager.QuerySlot(i);
-        }
-
         std::vector<SS_CARDTYPE> result;
-        cardManager.GetCardChoicesForSlot(slot, currConfig, result);
+        GetCardMgr().GetCardChoicesForSlot(slot, currConfig, result);
         return result;
     }
 
@@ -137,45 +122,6 @@ namespace sa2
         return getNameOrUnknown(statuses, status);
     }
 
-    void insertCard(size_t slot, SS_CARDTYPE card, FrameBase *frame)
-    {
-        CardManager &cardManager = GetCardMgr();
-        Video &video = GetVideo();
-        const bool oldHasExtendedVideo = video.HasExtendedVideo();
-        switch (slot)
-        {
-        case 3:
-        {
-            if (cardManager.QuerySlot(slot) == CT_VidHD)
-            {
-                // the old card was a VidHD, which will be removed
-                // reset it
-                video.SetVidHD(false);
-            }
-            break;
-        }
-        };
-
-        cardManager.Insert(slot, card);
-
-        // keep everything consistent
-        // a bit of a heavy call, but nothing simpler is available now
-        MemInitializeIO();
-
-        if (oldHasExtendedVideo != video.HasExtendedVideo())
-        {
-            frame->Destroy();
-            frame->Initialize(true);
-        }
-    }
-
-    void setExpansionCard(SS_CARDTYPE card)
-    {
-        SetExpansionMemType(card);
-        CreateLanguageCard();
-        MemInitializeIO();
-    }
-
     void setVideoStyle(Video &video, const VideoStyle_e style, const bool enabled)
     {
         VideoStyle_e currentVideoStyle = video.GetVideoStyle();
@@ -188,11 +134,6 @@ namespace sa2
             currentVideoStyle = VideoStyle_e(currentVideoStyle & (~style));
         }
         video.SetVideoStyle(currentVideoStyle);
-    }
-
-    void saveTFEEnabled(const int enabled)
-    {
-        REGSAVE(REGVALUE_UTHERNET_ACTIVE, enabled);
     }
 
     void changeBreakpoint(const uint32_t nAddress, const bool enableAndSet)

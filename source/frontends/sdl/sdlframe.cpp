@@ -790,6 +790,20 @@ namespace sa2
         ResetSpeed();
     }
 
+    void SDLFrame::RequestRestart()
+    {
+        myRestartPending = true;
+    }
+
+    void SDLFrame::ProcessPendingRestart()
+    {
+        if (myRestartPending)
+        {
+            myRestartPending = false;
+            ApplyPendingConfigAndRestart();
+        }
+    }
+
     std::shared_ptr<SoundBuffer> SDLFrame::CreateSoundBuffer(
         uint32_t dwBufferSize, uint32_t nSampleRate, int nChannels, const char *pszVoiceName)
     {
