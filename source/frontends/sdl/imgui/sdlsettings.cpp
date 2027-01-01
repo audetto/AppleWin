@@ -922,7 +922,7 @@ namespace sa2
         ImGui::End();
     }
 
-    void ImGuiSettings::showAboutWindow()
+    void ImGuiSettings::showAboutWindow(const SDLFrame *frame)
     {
         if (ImGui::Begin("About", &myShowAbout, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -949,8 +949,16 @@ namespace sa2
             }
 
             ImGui::Separator();
-            const int glSwap = compat::getGLSwapInterval();
-            ImGui::Text("GL Swap: %d", glSwap);
+            const std::optional<int> vsync = frame->getVSync();
+            if (vsync)
+            {
+                ImGui::Text("VSync: %d", *vsync);
+            }
+            else
+            {
+                ImGui::TextUnformatted("VSync: unavailable");
+            }
+            ImGui::Text("Timer sync: %s", frame->getSynchroniseWithTimer() ? "on" : "off");
             ImGuiIO &io = ImGui::GetIO();
             ImGui::Text("FPS: %d", int(io.Framerate));
         }
@@ -999,7 +1007,7 @@ namespace sa2
 
         if (myShowAbout)
         {
-            showAboutWindow();
+            showAboutWindow(frame);
         }
 
         if (myShowShortcuts)

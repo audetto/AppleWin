@@ -16,7 +16,10 @@ namespace sa2
 
         bool Quit() const override;
 
+        std::optional<int> getVSync() const override;
+
     protected:
+        bool setVSync(const int interval) override;
         void GetRelativeMousePosition(const SDL_MouseMotionEvent &motion, float &x, float &y) const override;
         void ToggleMouseCursor() override;
 

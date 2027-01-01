@@ -95,6 +95,6 @@ For debugging and profiling (valgrind), it is best to switch off adaptive speed,
 
 Use ``--fixed-speed``.
 
-## QEMU
+## VSync and QEMU
 
-If the OpenGL implementation does not support `vsync`, the emulator will revert to `sleep_until` from `<thread>`; it is possible to force this behaviour with `--timer`.
+If the renderer or OpenGL implementation does not support `vsync`, the emulator reverts to `sleep_until` from `<thread>`; pass `--timer` to force software timer sync. Pass `--gl-swap 0` (without `--timer`) to disable both vsync and timer sync, or `--gl-swap 0 --fixed-speed` to run the emulator uncapped at maximum speed.

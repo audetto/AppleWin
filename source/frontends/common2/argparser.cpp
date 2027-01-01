@@ -219,7 +219,7 @@ namespace common2
             {"sa2",
              {
                  {"sdl-driver",              required_argument,    SDL_DRIVER,       "SDL driver"},
-                 {"gl-swap",                 required_argument,    GL_SWAP,          "SDL_GL_SwapInterval", glSwapIntervalDefault.c_str()},
+                 {"gl-swap",                 required_argument,    GL_SWAP,          "VSync swap interval (0 disables vsync)", glSwapIntervalDefault.c_str()},
                  {"timer",                   no_argument,          TIMER,            "Synchronise with timer"},
                  {"no-imgui",                no_argument,          NO_IMGUI,         "Plain SDL2 renderer"},
                  {"geometry",                required_argument,    GEOMETRY,         "WxH[+X+Y]"},

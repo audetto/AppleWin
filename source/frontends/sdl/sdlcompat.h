@@ -27,7 +27,6 @@ namespace sa2
         }
 
         std::vector<SDL_JoystickID> getGameControllers();
-        int getGLSwapInterval();
         // refresh rate in Hz of the display the window is on, 0 if not available
         double getRefreshRate(SDL_Window *window);
         void pauseAudioDevice(SDL_AudioDeviceID dev);

@@ -22,6 +22,7 @@
 #include "linux/network/slirp2.h"
 
 #include <algorithm>
+#include <iostream>
 
 // #define KEY_LOGGING_VERBOSE
 
@@ -158,36 +159,74 @@ namespace sa2
 
     SDLFrame::SDLFrame(const common2::EmulatorOptions &options)
         : common2::GNUFrame(options)
-        , myTargetGLSwap(options.glSwapInterval)
         , myPreserveAspectRatio(options.aspectRatio)
         , myFullscreen(options.fullscreen)
         , myPortFwds(getPortFwds(options.natPortFwds))
     {
     }
 
-    void SDLFrame::SetGLSynchronisation(const common2::EmulatorOptions &options)
+    void SDLFrame::InitVSync(const common2::EmulatorOptions &options)
     {
+        if (options.syncWithTimer || options.glSwapInterval == 0)
+        {
+            if (!setVSync(0))
+            {
+                std::cerr << decorateSDLError("Failed to disable vsync") << std::endl;
+            }
+            myTargetVSync = 0;
+            myCurrentVSync = 0;
+            mySynchroniseWithTimer = options.syncWithTimer;
+            return;
+        }
+
+        const int candidates[] = {options.glSwapInterval, std::abs(options.glSwapInterval), -1, 1};
         std::vector<int> intervalsToTry;
-
-        if (!options.syncWithTimer)
+        for (const int interval : candidates)
         {
-            intervalsToTry.push_back(options.glSwapInterval);
-            intervalsToTry.push_back(std::abs(options.glSwapInterval));
-            intervalsToTry.push_back(-1);
-            intervalsToTry.push_back(1);
-        }
-        // fallback
-        intervalsToTry.push_back(0);
-
-        const auto it = std::find_if(intervalsToTry.begin(), intervalsToTry.end(), setGLSwapInterval);
-
-        if (it == intervalsToTry.end())
-        {
-            throw std::runtime_error(decorateSDLError("SDL_GL_SetSwapInterval"));
+            if (interval != 0 &&
+                std::find(intervalsToTry.begin(), intervalsToTry.end(), interval) == intervalsToTry.end())
+            {
+                intervalsToTry.push_back(interval);
+            }
         }
 
-        myTargetGLSwap = *it;
-        mySynchroniseWithTimer = (myTargetGLSwap == 0) && options.syncWithTimer;
+        for (const int interval : intervalsToTry)
+        {
+            if (setVSync(interval))
+            {
+                myTargetVSync = interval;
+                myCurrentVSync = interval;
+                mySynchroniseWithTimer = false;
+                return;
+            }
+        }
+
+        // No vsync interval succeeded: disable vsync (best-effort) and fall back to software timer
+        std::cerr << decorateSDLError("VSync unavailable, falling back to timer") << std::endl;
+        if (!setVSync(0))
+        {
+            std::cerr << decorateSDLError("Failed to disable vsync") << std::endl;
+        }
+        myTargetVSync = 0;
+        myCurrentVSync = 0;
+        mySynchroniseWithTimer = true;
+    }
+
+    void SDLFrame::UpdateVSync(const int interval)
+    {
+        if (myCurrentVSync != interval)
+        {
+            myCurrentVSync = interval;
+            if (!setVSync(interval))
+            {
+                std::cerr << decorateSDLError("Failed to set vsync") << std::endl;
+            }
+        }
+    }
+
+    bool SDLFrame::getSynchroniseWithTimer() const
+    {
+        return mySynchroniseWithTimer;
     }
 
     void SDLFrame::End()
@@ -202,27 +241,10 @@ namespace sa2
         }
     }
 
-    bool SDLFrame::setGLSwapInterval(const int interval)
-    {
-        const bool res = SDL_GL_SetSwapInterval(interval);
-        return res;
-    }
-
-    void SDLFrame::changeGLSwapInterval(const int interval)
-    {
-        const int current = compat::getGLSwapInterval();
-        // in QEMU with GL_RENDERER: llvmpipe (LLVM 12.0.0, 256 bits)
-        // SDL_GL_SetSwapInterval() always fails
-        if (interval != current && !setGLSwapInterval(interval))
-        {
-            throw std::runtime_error(decorateSDLError("SDL_GL_SetSwapInterval"));
-        }
-    }
-
     void SDLFrame::Begin()
     {
         CommonFrame::Begin();
-        setGLSwapInterval(myTargetGLSwap);
+        UpdateVSync(myTargetVSync);
     }
 
     void SDLFrame::FrameRefreshStatus(int drawflags)
@@ -692,18 +714,9 @@ namespace sa2
     void SDLFrame::SetFullSpeed(const bool value)
     {
         CommonFrame::SetFullSpeed(value);
-        if (g_bFullSpeed != value)
+        if (myTargetVSync != 0)
         {
-            if (value)
-            {
-                // entering full speed
-                setGLSwapInterval(0);
-            }
-            else
-            {
-                // leaving full speed
-                setGLSwapInterval(myTargetGLSwap);
-            }
+            UpdateVSync(g_bFullSpeed ? 0 : myTargetVSync);
         }
     }
 
@@ -726,6 +739,7 @@ namespace sa2
     void SDLFrame::FrameResetMachineState()
     {
         ResetMachineState(); // this changes g_bFullSpeed
+        UpdateVSync(myTargetVSync);
         ResetSpeed();
     }
 

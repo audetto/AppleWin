@@ -6,6 +6,8 @@
 #include "frontends/common2/programoptions.h"
 #include "linux/network/portfwds.h"
 
+#include <optional>
+
 namespace sa2
 {
 
@@ -45,12 +47,14 @@ namespace sa2
 
         void SaveSnapshot();
 
-        static bool setGLSwapInterval(const int interval);
-        static void changeGLSwapInterval(const int interval);
+        void UpdateVSync(const int interval);
+        virtual std::optional<int> getVSync() const = 0;
+        bool getSynchroniseWithTimer() const;
 
     protected:
         void SetApplicationIcon();
-        void SetGLSynchronisation(const common2::EmulatorOptions &options);
+        void InitVSync(const common2::EmulatorOptions &options);
+        virtual bool setVSync(const int interval) = 0;
 
         virtual void GetRelativeMousePosition(const SDL_MouseMotionEvent &motion, float &x, float &y) const = 0;
         virtual void ProcessKeyDown(const SDL_KeyboardEvent &key, bool &quit);
@@ -69,7 +73,8 @@ namespace sa2
 
         static float GetRelativePosition(const float value, const float size);
 
-        int myTargetGLSwap;
+        int myTargetVSync = 0;
+        int myCurrentVSync = 0;
         bool myPreserveAspectRatio;
         bool myFullscreen;
         bool myForceCapsLock = true;

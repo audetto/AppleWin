@@ -61,7 +61,16 @@ namespace
                 myFrame = std::make_shared<sa2::SDLRendererFrame>(options);
             }
 
-            std::cerr << "GL swap interval: " << sa2::compat::getGLSwapInterval() << std::endl;
+            const std::optional<int> vsync = myFrame->getVSync();
+            if (vsync)
+            {
+                std::cerr << "VSync interval: " << *vsync << std::endl;
+            }
+            else
+            {
+                std::cerr << "VSync interval: unavailable" << std::endl;
+            }
+            std::cerr << "Timer sync: " << (myFrame->getSynchroniseWithTimer() ? "on" : "off") << std::endl;
 
             myInit = std::make_unique<const common2::CommonInitialisation>(myFrame, myPaddle, options);
         }
@@ -160,7 +169,7 @@ namespace
         {
             // we need to switch off vsync, otherwise FPS is limited to 60
             // and it will take longer to run
-            sa2::SDLFrame::setGLSwapInterval(0);
+            data->myFrame->UpdateVSync(0);
 
             const auto redraw = [&data] { data->myFrame->VideoPresentScreen(); };
 
