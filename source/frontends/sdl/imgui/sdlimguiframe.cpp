@@ -81,7 +81,7 @@ namespace sa2
             throw std::runtime_error(decorateSDLError("SDL_GL_CreateContext"));
         }
 
-        SetGLSynchronisation(options); // must be called after GL initialisation
+        InitVSync(options); // must be called after GL initialisation
 
         // Setup Platform/Renderer backends
         std::cerr << "IMGUI_VERSION: " << IMGUI_VERSION << std::endl;
@@ -398,6 +398,21 @@ namespace sa2
     void SDLImGuiFrame::ToggleMouseCursor()
     {
         myShowMouseCursor = !myShowMouseCursor;
+    }
+
+    bool SDLImGuiFrame::setVSync(const int interval)
+    {
+        return SDL_GL_SetSwapInterval(interval);
+    }
+
+    std::optional<int> SDLImGuiFrame::getVSync() const
+    {
+        int interval = 0;
+        if (SDL_GL_GetSwapInterval(&interval))
+        {
+            return interval;
+        }
+        return std::nullopt;
     }
 
 } // namespace sa2

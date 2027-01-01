@@ -33,7 +33,7 @@ namespace sa2
             throw std::runtime_error(decorateSDLError("SDL_CreateRenderer"));
         }
 
-        SetGLSynchronisation(options); // must be called after GL initialisation
+        InitVSync(options); // must be called after renderer initialisation
 
         printRendererInfo(std::cerr, myRenderer, ourPixelFormat, options.sdlDriver);
     }
@@ -118,6 +118,21 @@ namespace sa2
     void SDLRendererFrame::ToggleMouseCursor()
     {
         compat::toggleCursor();
+    }
+
+    bool SDLRendererFrame::setVSync(const int interval)
+    {
+        return SDL_SetRenderVSync(myRenderer.get(), interval);
+    }
+
+    std::optional<int> SDLRendererFrame::getVSync() const
+    {
+        int interval = 0;
+        if (SDL_GetRenderVSync(myRenderer.get(), &interval))
+        {
+            return interval;
+        }
+        return std::nullopt;
     }
 
 } // namespace sa2

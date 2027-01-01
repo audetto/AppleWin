@@ -20,7 +20,10 @@ namespace sa2
 
         bool Quit() const override;
 
+        std::optional<int> getVSync() const override;
+
     protected:
+        bool setVSync(const int interval) override;
         void ProcessSingleEvent(const SDL_Event &event, bool &quit) override;
         void ProcessKeyDown(const SDL_KeyboardEvent &key, bool &quit) override;
         void GetRelativeMousePosition(const SDL_MouseMotionEvent &motion, float &x, float &y) const override;

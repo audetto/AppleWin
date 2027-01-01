@@ -39,6 +39,7 @@ namespace common2
     void CommonFrame::ResetSpeed()
     {
         mySpeed.reset();
+        myLastSync = std::chrono::steady_clock::now();
     }
 
     void CommonFrame::SetFullSpeed(const bool value)

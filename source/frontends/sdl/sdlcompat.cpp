@@ -30,16 +30,6 @@ namespace sa2
             return result;
         }
 
-        int getGLSwapInterval()
-        {
-            int interval = 0;
-            if (!SDL_GL_GetSwapInterval(&interval))
-            {
-                throw std::runtime_error(decorateSDLError("SDL_GL_GetSwapInterval"));
-            }
-            return interval;
-        }
-
         double getRefreshRate(SDL_Window *window)
         {
             const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
@@ -79,12 +69,8 @@ namespace sa2
 
         SDL_Renderer *createRenderer(SDL_Window *window, const int index)
         {
-            // I am not sure whether we should worry about SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER
-            const char *name = index >= 0 ? SDL_GetRenderDriver(index) : nullptr;
-
             SDL_PropertiesID props = SDL_CreateProperties();
             SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window);
-            SDL_SetNumberProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, 1);
             if (index >= 0)
             {
                 SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GetRenderDriver(index));

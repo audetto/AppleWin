@@ -52,7 +52,7 @@ namespace sa2
 
         void showSettings(SDLFrame *frame);
         void showMemoryEditor();
-        void showAboutWindow();
+        void showAboutWindow(const SDLFrame *frame);
         void showShortcutWindow();
         void openFileDialog(ImGui::FileBrowser &browser, const std::string &filename);
         void openDiskFileDialog(
