@@ -29,19 +29,16 @@ namespace ra2
         }
     }
 
-    void RetroFrame::updateGeometry(const size_t width, const size_t height)
+    void RetroFrame::UpdateGeometry(const size_t width, const size_t height)
     {
         if (myCurrentWidth != width || myCurrentHeight != height)
         {
             myCurrentWidth = width;
             myCurrentHeight = height;
-            const unsigned scale = GetVideo().HasAppletiniVideo() ? 2 : 1;
             retro_game_geometry geometry = {};
             geometry.base_width = static_cast<unsigned>(width);
             geometry.base_height = static_cast<unsigned>(height);
-            geometry.max_width = static_cast<unsigned>(myBorderlessWidth * scale);
-            geometry.max_height = static_cast<unsigned>(myBorderlessHeight * scale);
-            geometry.aspect_ratio = float(myBorderlessWidth) / float(myBorderlessHeight * myLinePeriod);
+            geometry.aspect_ratio = float(width) / float(height * myLinePeriod);
             environ_cb(RETRO_ENVIRONMENT_SET_GEOMETRY, &geometry);
         }
     }
@@ -52,24 +49,27 @@ namespace ra2
         if (appletini.pixels)
         {
             const size_t outHeight = appletini.height / myLinePeriod;
-            updateGeometry(appletini.width, outHeight);
-            if (myLinePeriod == 1)
-            {
-                video_cb(appletini.pixels, appletini.width, appletini.height, appletini.width * sizeof(uint32_t));
-                return;
-            }
             const size_t outPitch = appletini.width * sizeof(uint32_t);
-            myAppletiniBuffer.resize(outHeight * outPitch);
-            const uint8_t *srcBase = reinterpret_cast<const uint8_t *>(appletini.pixels);
-            for (size_t row = 0; row < outHeight; ++row)
+            UpdateGeometry(appletini.width, outHeight);
+
+            const void *data = appletini.pixels;
+            if (myLinePeriod != 1)
             {
-                memcpy(myAppletiniBuffer.data() + row * outPitch, srcBase + row * myLinePeriod * outPitch, outPitch);
+                myAppletiniBuffer.resize(outHeight * outPitch);
+                const uint8_t *srcBase = reinterpret_cast<const uint8_t *>(appletini.pixels);
+                for (size_t row = 0; row < outHeight; ++row)
+                {
+                    memcpy(
+                        myAppletiniBuffer.data() + row * outPitch, srcBase + row * myLinePeriod * outPitch, outPitch);
+                }
+                data = myAppletiniBuffer.data();
             }
-            video_cb(myAppletiniBuffer.data(), appletini.width, outHeight, outPitch);
+
+            video_cb(data, appletini.width, outHeight, outPitch);
             return;
         }
 
-        updateGeometry(myBorderlessWidth, myBorderlessHeight);
+        UpdateGeometry(myBorderlessWidth, myBorderlessHeight);
 
         // this should not be necessary
         // either libretro handles it
@@ -98,8 +98,6 @@ namespace ra2
         // This initialises the libretro video buffer, so we apply LinePeriod everywhere.
         myBorderlessWidth = video.GetFrameBufferBorderlessWidth();
         myBorderlessHeight = video.GetFrameBufferBorderlessHeight() / myLinePeriod;
-        myCurrentWidth = myBorderlessWidth;
-        myCurrentHeight = myBorderlessHeight;
         const size_t borderWidth = video.GetFrameBufferBorderWidth();
         const size_t borderHeight = video.GetFrameBufferBorderHeight() / myLinePeriod;
         const size_t width = video.GetFrameBufferWidth();

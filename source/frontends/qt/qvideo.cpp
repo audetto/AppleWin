@@ -2,6 +2,8 @@
 
 #include <QPainter>
 #include <QKeyEvent>
+#include <QtGlobal>
+#include <utility>
 
 #include "StdAfx.h"
 #include "linux/keyboardbuffer.h"
@@ -29,6 +31,15 @@ namespace
             QImage::Format_ARGB32_Premultiplied);
     }
 
+    QImage flipVertically(QImage &&image)
+    {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+        return std::move(image).flipped(Qt::Vertical);
+#else
+        return std::move(image).mirrored(false, true);
+#endif
+    }
+
 } // namespace
 
 QVideo::QVideo(QWidget *parent)
@@ -36,7 +47,7 @@ QVideo::QVideo(QWidget *parent)
 {
     this->setMouseTracking(true);
 
-    myLogo = QImage(":/resources/ApplewinLogo.bmp").flipped(Qt::Vertical);
+    myLogo = flipVertically(QImage(":/resources/ApplewinLogo.bmp"));
 }
 
 void QVideo::loadVideoSettings()
@@ -80,14 +91,14 @@ QImage QVideo::getScreen() const
         return appletini.copy();
     }
 
-    QImage frameBuffer = getScreenImage();
+    const QImage frameBuffer = getScreenImage();
     if (frameBuffer.isNull())
     {
         return QImage();
     }
 
     // frameBuffer is bottom-up, matching paintEvent
-    QImage screen = frameBuffer.copy(mySX, mySY, mySW, mySH).flipped(Qt::Vertical);
+    QImage screen = flipVertically(frameBuffer.copy(mySX, mySY, mySW, mySH));
 
     return screen;
 }
@@ -114,7 +125,7 @@ void QVideo::paintEvent(QPaintEvent *)
         return;
     }
 
-    QImage frameBuffer = getScreenImage();
+    const QImage frameBuffer = getScreenImage();
     if (frameBuffer.isNull() || mySW <= 0 || mySH <= 0)
     {
         QPainter painter(this);

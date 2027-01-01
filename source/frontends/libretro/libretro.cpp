@@ -243,11 +243,12 @@ void retro_get_system_av_info(retro_system_av_info *info)
 
     const size_t linePeriod = ourGame->getFrameBufferLinePeriod();
 
-    const unsigned scale = video.HasAppletiniVideo() ? 2 : 1;
+    // Report worst-case dimensions (Appletini 2x text overlay: 1280x800) so switching
+    // between standard Apple II, VidHD, and Appletini via reset or load-state stays within max.
     info->geometry.base_width = video.GetFrameBufferBorderlessWidth();
     info->geometry.base_height = video.GetFrameBufferBorderlessHeight() / linePeriod;
-    info->geometry.max_width = info->geometry.base_width * scale;
-    info->geometry.max_height = info->geometry.base_height * scale;
+    info->geometry.max_width = 1280;
+    info->geometry.max_height = 800;
     info->geometry.aspect_ratio = float(info->geometry.base_width) / float(info->geometry.base_height * linePeriod);
 
     info->timing.fps = ra2::Game::FPS;
