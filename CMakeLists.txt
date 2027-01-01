@@ -92,7 +92,7 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Apple II emulator for Linux")
 set(CPACK_PACKAGE_CONTACT "audetto <mariofutire@gmail.com>")
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6gui6,libqt6widgets6,libqt6multimedia6,libncursesw6,libevdev2,libsdl2-image-2.0-0,libsdl2-2.0-0,libgles2,libpcap0.8,libslirp0")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6gui6,libqt6widgets6,libqt6multimedia6,libncursesw6,libevdev2,libsdl3-image0,libsdl3-0,libgles2,libpcap0.8,libslirp0")
 
 set(CPACK_RPM_PACKAGE_LICENSE "GPLv2")
 set(CPACK_RPM_PACKAGE_GROUP "Applications/Emulators")
