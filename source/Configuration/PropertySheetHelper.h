@@ -43,10 +43,7 @@ private:
 	void ApplyNewConfigForRestart();
 	bool IsOkToSaveLoadState(HWND hWnd);
 	bool IsOkToRestart(HWND hWnd);
-	void SaveComputerType(eApple2Type NewApple2Type);
-	void SaveCpuType(eCpuType NewCpuType);
 	bool HardwareConfigChanged(HWND hWnd);
-	std::string GetSlot(const UINT uSlot);
 
 	PAGETYPE m_LastPage;
 	UINT32 m_bmPages;

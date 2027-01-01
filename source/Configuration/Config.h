@@ -32,11 +32,19 @@ class CConfigNeedingRestart
 {
 private:
 	void ResetAllCardOptions(UINT slot);
+	std::string DescribeSlotChange(const CConfigNeedingRestart& oldConfig, UINT slot) const;
 
 public:
 	CConfigNeedingRestart();	// zero initialise
 
 	void Reload();	// update from current global configuration
+	std::string DescribeChanges(const CConfigNeedingRestart& oldConfig) const;
+	void ApplyForRestart(const CConfigNeedingRestart& oldConfig) const;
+
+	static void SaveApple2Type(eApple2Type apple2Type);
+	static void SaveComputerType(eApple2Type apple2Type);
+	static void SaveCpuType(eCpuType cpuType);
+	static void SetSlot(UINT slot, SS_CARDTYPE newCardType);
 
 	const CConfigNeedingRestart& operator= (const CConfigNeedingRestart& other);
 
