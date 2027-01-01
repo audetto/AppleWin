@@ -31,7 +31,7 @@ namespace ra2
         virtual bool CanDoFullSpeed() override;
 
     private:
-        void updateGeometry(const size_t width, const size_t height);
+        void UpdateGeometry(const size_t width, const size_t height);
 
         const size_t myLinePeriod;
 
