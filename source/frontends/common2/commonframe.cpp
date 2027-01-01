@@ -185,13 +185,41 @@ namespace common2
     void CommonFrame::ResetHardware()
     {
         myHardwareConfig.Reload();
+        myPendingConfig = myHardwareConfig;
     }
 
     bool CommonFrame::HardwareChanged() const
     {
-        CConfigNeedingRestart currentConfig;
-        currentConfig.Reload();
-        return myHardwareConfig != currentConfig;
+        return myPendingConfig != myHardwareConfig;
+    }
+
+    std::string CommonFrame::DescribeHardwareChanges() const
+    {
+        return myPendingConfig.DescribeChanges(myHardwareConfig);
+    }
+
+    CConfigNeedingRestart &CommonFrame::GetPendingConfig()
+    {
+        return myPendingConfig;
+    }
+
+    const CConfigNeedingRestart &CommonFrame::GetPendingConfig() const
+    {
+        return myPendingConfig;
+    }
+
+    void CommonFrame::DiscardPendingConfig()
+    {
+        myPendingConfig = myHardwareConfig;
+    }
+
+    void CommonFrame::ApplyPendingConfigAndRestart()
+    {
+        if (HardwareChanged())
+        {
+            myPendingConfig.ApplyForRestart(myHardwareConfig);
+        }
+        Restart();
     }
 
     void CommonFrame::LoadSnapshot()

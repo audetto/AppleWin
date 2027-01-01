@@ -13,8 +13,6 @@
 #include <vector>
 #include <map>
 
-class FrameBase;
-
 namespace sa2
 {
 
@@ -36,7 +34,7 @@ namespace sa2
                 const T value = it.first; //
                 const std::string &name = it.second;
                 const bool isSelected = current == value;
-                if (ImGui::Selectable(name.c_str(), isSelected))
+                if (ImGui::Selectable(name.c_str(), isSelected) && !isSelected)
                 {
                     action(value);
                 }
@@ -60,7 +58,7 @@ namespace sa2
                 const T value = it;
                 const std::string &name = getName(it);
                 const bool isSelected = current == value;
-                if (ImGui::Selectable(name.c_str(), isSelected))
+                if (ImGui::Selectable(name.c_str(), isSelected) && !isSelected)
                 {
                     action(value);
                 }
@@ -78,18 +76,14 @@ namespace sa2
     std::string getAppModeName(AppMode_e mode);
     std::string getDiskStatusName(Disk_Status_e status);
 
-    std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot);
+    std::vector<SS_CARDTYPE> getCardsForSlot(size_t slot, const SS_CARDTYPE currConfig[NUM_SLOTS]);
     std::vector<SS_CARDTYPE> getExpansionCards();
 
     const std::map<eApple2Type, std::string> &getAapple2Types();
     const std::map<DONGLETYPE, std::string> &getDongleTypes();
     const std::map<VideoType_e, std::string> &getVideoTypes();
 
-    void insertCard(size_t slot, SS_CARDTYPE card, FrameBase *frame);
-    void setExpansionCard(SS_CARDTYPE card);
     void setVideoStyle(Video &video, const VideoStyle_e style, const bool enabled);
-
-    void saveTFEEnabled(const int enabled);
 
     void changeBreakpoint(const uint32_t nAddress, const bool enableAndSet);
 

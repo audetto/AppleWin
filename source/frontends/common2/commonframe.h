@@ -32,6 +32,11 @@ namespace common2
 
         void ResetHardware();
         bool HardwareChanged() const;
+        std::string DescribeHardwareChanges() const;
+        CConfigNeedingRestart &GetPendingConfig();
+        const CConfigNeedingRestart &GetPendingConfig() const;
+        void DiscardPendingConfig();
+        void ApplyPendingConfigAndRestart();
 
         void LoadSnapshot() override;
 
@@ -53,6 +58,7 @@ namespace common2
     private:
         const bool myAllowVideoUpdate;
         CConfigNeedingRestart myHardwareConfig;
+        CConfigNeedingRestart myPendingConfig;
     };
 
 } // namespace common2

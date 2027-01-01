@@ -101,45 +101,14 @@ void CPropertySheetHelper::FillComboBox(HWND window, int controlid, LPCTSTR choi
 	}
 }
 
-void CPropertySheetHelper::SaveComputerType(eApple2Type NewApple2Type)
-{
-	if (NewApple2Type == A2TYPE_CLONE)	// Clone picked from Config tab, but no specific one picked from Advanced tab
-		NewApple2Type = A2TYPE_PRAVETS82;
-
-	ConfigSaveApple2Type(NewApple2Type);
-}
-
 void CPropertySheetHelper::ConfigSaveApple2Type(eApple2Type apple2Type)
 {
-	REGSAVE(REGVALUE_APPLE2_TYPE, apple2Type);
-	LogFileOutput("Config: Apple2 Type changed to %d\n", apple2Type);
-}
-
-void CPropertySheetHelper::SaveCpuType(eCpuType NewCpuType)
-{
-	REGSAVE(REGVALUE_CPU_TYPE, NewCpuType);
+	CConfigNeedingRestart::SaveApple2Type(apple2Type);
 }
 
 void CPropertySheetHelper::SetSlot(UINT slot, SS_CARDTYPE newCardType)
 {
-	if (slot <= SLOT7)
-	{
-		if (GetCardMgr().QuerySlot(slot) == newCardType)
-			return;
-
-		GetCardMgr().Insert(slot, newCardType);
-	}
-	else if (slot == SLOT_AUX)
-	{
-		if (GetCardMgr().QueryAux() == newCardType)
-			return;
-
-		GetCardMgr().InsertAux(newCardType);
-	}
-	else
-	{
-		_ASSERT(0);
-	}
+	CConfigNeedingRestart::SetSlot(slot, newCardType);
 }
 
 // Used by:
@@ -312,95 +281,10 @@ void CPropertySheetHelper::PostMsgAfterClose(HWND hWnd, PAGETYPE page)
 		GetFrame().Restart();
 }
 
-#define CONFIG_CHANGED(var) \
-	(m_ConfigOld.var != m_ConfigNew.var)
-
 // Apply changes to Registry
 void CPropertySheetHelper::ApplyNewConfigForRestart()
 {
-	if (CONFIG_CHANGED(m_Apple2Type))
-		SaveComputerType(m_ConfigNew.m_Apple2Type);
-
-	if (CONFIG_CHANGED(m_CpuType))
-		SaveCpuType(m_ConfigNew.m_CpuType);
-
-	// For all slots (except aux) that have changed:
-	// . first empty them
-	// . then insert the new card
-	// Reason: s1=empty, s2=SSC -> s1=SSC, s2=empty
-	// . if we just insert, then we'll go via the intermediate state of "s1=SSC, s2=SSC" - but only 1 instance of SSC is permitted
-	for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
-	{
-		if (CONFIG_CHANGED(m_Slot[slot]))
-			SetSlot(slot, CT_Empty);
-	}
-
-	for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
-	{
-		if (CONFIG_CHANGED(m_Slot[slot]))
-			SetSlot(slot, m_ConfigNew.m_Slot[slot]);
-
-		// Keep going, as card may not have changed, but card's config could have
-
-		if (m_ConfigNew.m_Slot[slot] == CT_Disk2)
-		{
-			if (CONFIG_CHANGED(m_diskII13SectorFirmware[slot]))
-				dynamic_cast<Disk2InterfaceCard&>(GetCardMgr().GetRef(slot)).Set13SectorFirmware(m_ConfigNew.m_diskII13SectorFirmware[slot]);
-		}
-
-		if (m_ConfigNew.m_Slot[slot] == CT_GenericHDD)
-		{
-			if (CONFIG_CHANGED(m_hdcFirmware[slot]))
-				dynamic_cast<HarddiskInterfaceCard&>(GetCardMgr().GetRef(slot)).SetHdcFirmwareMode(m_ConfigNew.m_hdcFirmware[slot]);
-		}
-
-		if (m_ConfigNew.m_Slot[slot] == CT_Uthernet || m_ConfigNew.m_Slot[slot] == CT_Uthernet2)
-		{
-			// NB. Assume we don't have both cards inserted
-			PCapBackend::SetRegistryInterface(slot, m_ConfigNew.m_tfeInterface);
-			Uthernet2::SetRegistryVirtualDNS(slot, m_ConfigNew.m_tfeVirtualDNS);
-		}
-
-		if (m_ConfigNew.m_Slot[slot] == CT_SSC)
-		{
-			if (CONFIG_CHANGED(m_serialPortItem))
-				GetCardMgr().GetSSC()->RescanCOMPortsAndSetSerialPortItem(m_ConfigNew.m_serialPortItem);
-		}
-
-		if (m_ConfigNew.m_Slot[slot] == CT_Saturn128K)
-		{
-			if (CONFIG_CHANGED(m_SaturnMemorySize[slot]))
-				dynamic_cast<Saturn128K&>(GetCardMgr().GetRef(slot)).SetSaturnMemorySize(m_ConfigNew.m_SaturnMemorySize[slot]);
-		}
-
-		if (m_ConfigNew.m_Slot[slot] == CT_MockingboardC || m_ConfigNew.m_Slot[slot] == CT_Phasor)
-		{
-			if (CONFIG_CHANGED(m_Mockingboard[slot].ssi263A))
-				dynamic_cast<MockingboardCard&>(GetCardMgr().GetRef(slot)).SetSocketSSI263(0, m_ConfigNew.m_Mockingboard[slot].ssi263A);
-			if (CONFIG_CHANGED(m_Mockingboard[slot].ssi263B))
-				dynamic_cast<MockingboardCard&>(GetCardMgr().GetRef(slot)).SetSocketSSI263(1, m_ConfigNew.m_Mockingboard[slot].ssi263B);
-			if (CONFIG_CHANGED(m_Mockingboard[slot].sc01))
-				dynamic_cast<MockingboardCard&>(GetCardMgr().GetRef(slot)).SetSocketSC01(m_ConfigNew.m_Mockingboard[slot].sc01);
-		}
-	}
-
-	if (CONFIG_CHANGED(m_SlotAux))
-	{
-		SetApple2Type(m_ConfigNew.m_Apple2Type);	// Needed by InsertAux()
-		SetSlot(SLOT_AUX, m_ConfigNew.m_SlotAux);
-	}
-
-	if (CONFIG_CHANGED(m_RamWorksMemorySize))
-		SetRamWorksMemorySize(m_ConfigNew.m_RamWorksMemorySize);
-
-	if (CONFIG_CHANGED(m_videoRefreshRate))
-		REGSAVE(REGVALUE_VIDEO_REFRESH_RATE, m_ConfigNew.m_videoRefreshRate);
-
-	if (CONFIG_CHANGED(m_enableTheFreezesF8Rom))
-		REGSAVE(REGVALUE_THE_FREEZES_F8_ROM, m_ConfigNew.m_enableTheFreezesF8Rom);
-
-	if (CONFIG_CHANGED(m_NoSlotClock))
-		REGSAVE(REGVALUE_NO_SLOT_CLOCK, m_ConfigNew.m_NoSlotClock);
+	m_ConfigNew.ApplyForRestart(m_ConfigOld);
 }
 
 // Called from Snapshot_LoadState_v2()
@@ -410,8 +294,8 @@ void CPropertySheetHelper::ApplyNewConfigFromSnapshot()
 	CConfigNeedingRestart config;
 	config.Reload();
 
-	SaveComputerType(config.m_Apple2Type);
-	SaveCpuType(config.m_CpuType);
+	CConfigNeedingRestart::SaveComputerType(config.m_Apple2Type);
+	CConfigNeedingRestart::SaveCpuType(config.m_CpuType);
 
 	for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
 	{
@@ -500,80 +384,10 @@ bool CPropertySheetHelper::HardwareConfigChanged(HWND hWnd)
 {
 	std::string strMsg("The emulator needs to restart as the hardware configuration has changed:\n");
 	strMsg += "\n";
-
-	std::string strMsgMain;
-	{
-		if (CONFIG_CHANGED(m_Apple2Type))
-			strMsgMain += ". Emulated computer has changed\n";
-
-		if (CONFIG_CHANGED(m_CpuType))
-			strMsgMain += ". Emulated main CPU has changed\n";
-
-		if (CONFIG_CHANGED(m_videoRefreshRate))
-			strMsgMain += ". Video refresh rate has changed\n";
-
-		for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
-		{
-			if (CONFIG_CHANGED(m_Slot[slot]))
-				strMsgMain += GetSlot(slot);
-		}
-
-		if (CONFIG_CHANGED(m_SlotAux))
-			strMsgMain += GetSlot(SLOT_AUX);
-		else if (m_ConfigNew.m_SlotAux == CT_RamWorksIII && CONFIG_CHANGED(m_RamWorksMemorySize))
-			strMsgMain += ". RamWorks III memory size changed\n";
-
-		if (m_ConfigNew.m_Slot[SLOT7] == CT_Appletini && CONFIG_CHANGED(m_appletini.ramWorksMB))
-			strMsgMain += ". Appletini RamWorks configuration changed\n";
-
-		if (memcmp(m_ConfigOld.m_SaturnMemorySize, m_ConfigNew.m_SaturnMemorySize, sizeof(m_ConfigOld.m_SaturnMemorySize)) != 0)
-		{
-			for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
-			{
-				if (CONFIG_CHANGED(m_Slot[slot]))
-					continue;
-
-				if (CONFIG_CHANGED(m_SaturnMemorySize[slot]))
-				{
-					strMsgMain += ". Slot ";
-					strMsgMain += '0' + slot;
-					strMsgMain += ": ";
-					strMsgMain += "Saturn memory size has changed\n";
-				}
-			}
-		}
-
-		if (memcmp(m_ConfigOld.m_Mockingboard, m_ConfigNew.m_Mockingboard, sizeof(m_ConfigOld.m_Mockingboard)) != 0)
-			strMsgMain += ". Mockingboard/Phasor config has changed\n";
-
-		if (memcmp(m_ConfigOld.m_diskII13SectorFirmware, m_ConfigNew.m_diskII13SectorFirmware, sizeof(m_ConfigOld.m_diskII13SectorFirmware)) != 0)
-			strMsgMain += ". Disk II firmware has changed\n";
-
-		if (memcmp(m_ConfigOld.m_hdcFirmware, m_ConfigNew.m_hdcFirmware, sizeof(m_ConfigOld.m_hdcFirmware)) != 0)
-			strMsgMain += ". HDC firmware has changed\n";
-
-		if (CONFIG_CHANGED(m_tfeInterface))
-			strMsgMain += ". Uthernet interface has changed\n";
-
-		if (CONFIG_CHANGED(m_tfeVirtualDNS))
-			strMsgMain += ". Uthernet Virtual DNS has changed\n";
-
-		if (CONFIG_CHANGED(m_serialPortItem))
-			strMsgMain += ". SSC config has changed\n";
-
-		if (CONFIG_CHANGED(m_enableTheFreezesF8Rom))
-			strMsgMain += ". F8 ROM changed (The Freeze's F8 Rom)\n";
-
-		if (CONFIG_CHANGED(m_NoSlotClock))
-			strMsgMain += ". No-Slot clock has changed\n";
-	}
-
-	std::string strMsgPost("\n");
-	strMsgPost += "This change will not take effect until the next time you restart the emulator.\n\n";
-	strMsgPost += "Would you like to restart the emulator now?";
-
-	strMsg += strMsgMain;
-	strMsg += strMsgPost;
+	strMsg += m_ConfigNew.DescribeChanges(m_ConfigOld);
+	strMsg += "\n";
+	strMsg += "This change will not take effect until the next time you restart the emulator.\n\n";
+	strMsg += "Would you like to restart the emulator now?";
 
 	if (MessageBox(hWnd,
 			strMsg.c_str(),
@@ -582,84 +396,4 @@ bool CPropertySheetHelper::HardwareConfigChanged(HWND hWnd)
 		return false;
 
 	return true;
-}
-
-std::string CPropertySheetHelper::GetSlot(const UINT slot)
-{
-	std::string strMsg;
-	SS_CARDTYPE oldCardType, newCardType;
-
-	if (slot <= SLOT7)
-	{
-		// strMsg = ". Slot n: ";
-		strMsg = ". Slot ";
-		strMsg += '0' + slot;
-		strMsg += ": ";
-
-		oldCardType = m_ConfigOld.m_Slot[slot];
-		newCardType = m_ConfigNew.m_Slot[slot];
-	}
-	else if (slot == SLOT_AUX)
-	{
-		strMsg = ". Slot Aux: ";
-
-		oldCardType = m_ConfigOld.m_SlotAux;
-		newCardType = m_ConfigNew.m_SlotAux;
-	}
-	else
-	{
-		_ASSERT(0);
-		return "Error: Illegal Slot!";
-	}
-
-	if (oldCardType == CT_LanguageCardIIe || newCardType == CT_LanguageCardIIe)
-	{
-		// Switch model: II/II+ (slot 0) <-> //e (no slot 0)
-		if (newCardType == CT_LanguageCardIIe)
-		{
-			if (oldCardType != CT_Empty)
-			{
-				strMsg += Card::GetCardName(oldCardType);
-				strMsg += " card removed\n";
-			}
-			else
-			{
-				strMsg = "";
-			}
-		}
-		else
-		{
-			if (newCardType != CT_Empty)
-			{
-				strMsg += Card::GetCardName(newCardType);
-				strMsg += " card added\n";
-			}
-			else
-			{
-				strMsg = "";
-			}
-		}
-	}
-	else if (oldCardType == CT_Empty || newCardType == CT_Empty)
-	{
-		if (newCardType == CT_Empty)
-		{
-			strMsg += Card::GetCardName(oldCardType);
-			strMsg += " card removed\n";
-		}
-		else
-		{
-			strMsg += Card::GetCardName(newCardType);
-			strMsg += " card added\n";
-		}
-	}
-	else
-	{
-		strMsg += Card::GetCardName(oldCardType);
-		strMsg += " card removed & ";
-		strMsg += Card::GetCardName(newCardType);
-		strMsg += " card added\n";
-	}
-
-	return strMsg;
 }
