@@ -1,0 +1,90 @@
+name: slot6
+base: core26
+adopt-info: version
+title: Slot 6
+issues: https://github.com/audetto/AppleWin/issues
+website: https://github.com/audetto/AppleWin
+source-code:
+  - https://github.com/audetto/AppleWin
+summary: Cycle-accurate Apple II, II+, and IIe emulator based on AppleWin
+icon: snap/gui/slot6.svg
+license: GPL-2.0
+contact:
+  - mariofutire@gmail.com
+description: |
+  Slot 6 is a Linux port of AppleWin, the cycle-accurate Apple II emulator,
+  built on SDL3 and Dear ImGui.
+
+  **Features**
+
+  * Emulates Apple II, II+, IIe, Enhanced IIe, and clone systems
+  * Floppy disk, SmartPort hard disk (DSK, WOZ, NIB, PO, HDV, 2MG, ZIP), and cassette tape (WAV) support
+  * Appletini ONE support (SmartPort storage, RamWorks banked memory, extended video, and CPU acceleration)
+  * Mockingboard/Phasor audio, SSI-263 speech, and Uthernet networking via libslirp
+  * Save-states, drag-and-drop disk/state/tape loading, and gamepad support
+  * Integrated settings UI and 6502 debugger (press `F1` in-app for hotkeys)
+
+  **Optional permissions**
+
+  To enable gamepads/joysticks or access disk images on external drives,
+  connect the optional interfaces:
+
+  * `sudo snap connect slot6:joystick`
+  * `sudo snap connect slot6:removable-media`
+
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+  arm64:
+
+parts:
+  slot6-part:
+    plugin: cmake
+    source: .
+    source-type: local
+    cmake-generator: Ninja
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SA2=ON
+    build-packages:
+      - g++
+      - pkg-config
+      - xxd
+      - libsdl3-image-dev
+      - libsdl3-dev
+      - libgles-dev
+      - libslirp-dev
+    stage-packages:
+      - libsdl3-0
+      - libsdl3-image0
+      - libslirp0
+      - libdecor-0-plugin-1-gtk
+      - libdecor-0-plugin-1-cairo
+    prime:
+      - -usr/lib/*/libLLVM*.so*
+      - -usr/lib/*/libz3.so*
+
+  version:
+    plugin: nil
+    override-pull: |
+      VERSION=$(sed -n 's/^#define APPLEWIN_VERSION //p' "$CRAFT_PROJECT_DIR/resource/version.h" | tr -d '\r' | tr ',' '.')
+      craftctl set version="$VERSION"
+
+apps:
+  slot6:
+    command: usr/bin/sa2
+    extensions:
+      - gnome
+    environment:
+      LIBDECOR_PLUGIN_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libdecor/plugins-1
+    plugs:
+      - network
+      - network-bind
+      - audio-playback
+      - joystick
+      - home
+      - removable-media
+      - screen-inhibit-control

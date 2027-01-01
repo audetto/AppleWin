@@ -197,6 +197,7 @@ compile_commands.json
 CTestTestfile.cmake
 *.so
 *.a
+*.snap
 Disks/
 
 # Qt

@@ -1,170 +1,89 @@
 # AppleWin on Linux
 
-This is a linux port of [AppleWin](https://github.com/AppleWin/AppleWin), that shares 100% of the code of the core emulator and video generation. Audio, UI, scheduling and other peripherals are **reimplemented**.
+Linux port of [AppleWin](https://github.com/AppleWin/AppleWin), sharing 100% of the core emulator and video generation while reimplementing audio, UI, scheduling, and host peripherals.
 
-**Number one goal** is to stay source compatible with AppleWin, to make `git merge` a trivial operation. Shared files are modified as a last resort.
+**Primary goal:** stay source-compatible with upstream AppleWin so `git merge` stays trivial. Shared files are modified only as a last resort.
 
-## Structure
+## Install
 
-There are 4 projects
+[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/slot6)
 
-* libapple: the core emulator files
-* applen: a frontend based on ncurses
-* qapple: Qt frontend
-* sa2: SDL2 frontend
-* a [libretro](https://www.libretro.com) core
+The recommended SDL3 + Dear ImGui frontend (`sa2`) is available on the Snap Store as [`slot6`](https://snapcraft.io/slot6):
 
-##  What works
-
-Almost everything works, except the serial port, SNES-MAX and FourPlay.
-
-The UI has been rewritten in Qt or ImGui. The rest works very well.
-
-[Network](/source/Tfe/README.md) is supported via [libslirp](https://gitlab.freedesktop.org/slirp/libslirp).
-
-If this is not available, it uses `libpcap`, but it requires elevated capabilities:
-
-`sudo setcap cap_net_raw=ep ./sa2`
-
-Unfortunately, this must be reapplied after every build.
-
-Most of the debugger now works (in the ImGui version).
-
-## New features
-
-Audio files can be read via the cassette interface (SDL Version). Just drop a `wav` file into the emulator. Tested with all the formats from [asciiexpress](https://asciiexpress.net/).
-
-MSYS2 support [msys2](/source/frontends/docs/msys2.md) and [mxe](/source/frontends/docs/mxe.md).
-
-## Executables
-
-### sa2
-
-This is your best choice, in particular the ImGui version.
-
-TL;DR: just run ``sa2``
-
-See [sa2](/source/frontends/sdl/README.md) for more details.
-
-### applen
-
-Frontend based on ncurses, with a ASCII art graphic mode.
-
-Keyboard shortcuts
-
-* ``F2``: reset the machine
-* ``Shift-F2``: ctrl reset
-* ``F3``: pause
-* ``Shift-F3``: exit (``F4`` as well to avoid key code issues)
-* ``F5``: swap disks
-* ``F11``, ``F12``: Load, Save Snapshot
-* ``Shift-RIGHT``: wider hi res graphis
-* ``Shift-LEFT``: narrower hi res graphics
-* ``Shift-UP``: vertical hi res (smaller)
-* ``Shift-DOWN``: vertical hi res (bigger)
-
-In order to properly appreciate the wider hi res graphics, open a big terminal window and choose a small font size.
-
-The joystick uses evdev (``--device-name /dev/input/by-id/id_of_device``).
-
-### qapple
-
-This is based on Qt6.
-
-* keyboard shortcuts are listed in the menu entries.
-* joystick: not currently supported (used QtGamepad, which was removed in Qt6).
-* emulator runs in the main UI thread.
-* Qt timers are very coarse: the emulator needs to dynamically adapt the cycles to execute.
-* the app runs at 60FPS with correction for uneven timer deltas.
-* full speed when disk spins execute up to 5 ms real wall clock of emulator code (then returns to Qt).
-* audio is supported and there are a few configuration options to tune the latency (default very conservative 200ms).
-* Open Apple and Solid Apple can be emulated using AltGr and Menu (unfortunately, Alt does not work well).
-* ``yaml`` files can be dropped to restore a saved state.
-
-### ra2
-
-A libretro core.
-
-See [ra2](/source/frontends/libretro/README.md) for more details.
-
-## Build
-
-The project can be built using cmake from the top level directory.
-
-qapple can be managed from Qt Creator as well and the 2 have coexisted so far, but YMMV.
-
-### Checkout
-
-**Don't forget the submodules!!**
-
-```
-git clone https://github.com/audetto/AppleWin.git --recursive
+```bash
+sudo snap install slot6
 ```
 
-### Fedora
+Optional interfaces for gamepads/joysticks and external drives:
 
-On Fedora 35, from a fresh installation, install all packages from [fedora.list.txt](/source/linux/fedora.list.txt).
-
-### Raspberry Pi OS, Ubuntu and other Debian distributions
-
-Install all packages from [raspbian.list.txt](/source/linux/raspbian.list.txt).
-
-You can use `sudo apt-get -y install $(cat AppleWin/source/linux/raspbian.list.txt)` for an automated installation.
-
-See [Travis](/.travis.yml) CI too.
-
-### Building
-
+```bash
+sudo snap connect slot6:joystick
+sudo snap connect slot6:removable-media
 ```
+
+Run with `slot6`.
+
+## Frontends
+
+| Frontend | Backend | Notes |
+| :--- | :--- | :--- |
+| **`sa2`** *(recommended)* | SDL3 + Dear ImGui | Settings UI, 6502 debugger, drag-and-drop disks/states/WAV tapes, gamepad support. See [sa2 README](/source/frontends/sdl/README.md). |
+| **`ra2`** (`applewin_libretro`) | [libretro](https://www.libretro.com) | Core for RetroArch and compatible frontends. See [ra2 README](/source/frontends/libretro/README.md). |
+| **`qapple`** | Qt6 | Desktop UI (no joystick support; Open/Solid Apple mapped to `AltGr`/`Menu`; supports `.yaml` state drag-and-drop). |
+| **`applen`** | ncurses | Terminal frontend with ASCII art hi-res mode and `evdev` joystick (`--device-name /dev/input/by-id/...`). |
+
+<details>
+<summary><code>applen</code> keyboard shortcuts</summary>
+
+* `F2` / `Shift-F2`: reset / ctrl-reset
+* `F3` / `Shift-F3` (or `F4`): pause / exit
+* `F5`: swap disks
+* `F11` / `F12`: load / save snapshot
+* `Shift` + arrow keys: resize ASCII hi-res graphics
+
+</details>
+
+## Features & Limitations
+
+* Almost everything from AppleWin works, including the debugger (in `sa2` ImGui) and **Appletini ONE** (SmartPort storage, RamWorks banked memory, extended video, and CPU acceleration).
+* **Cassette tape:** drop a `.wav` file onto `sa2` (tested with [asciiexpress](https://asciiexpress.net/) formats).
+* **[Network](/source/Tfe/README.md):** supported via [libslirp](https://gitlab.freedesktop.org/slirp/libslirp) without elevated privileges. If `libslirp` is unavailable, it falls back to `libpcap`, which requires `sudo setcap cap_net_raw=ep ./sa2` after each build.
+* **Not supported:** serial port, SNES-MAX, and FourPlay.
+
+## Build from Source
+
+### 1. Clone (with submodules)
+
+```bash
+git clone --recursive https://github.com/audetto/AppleWin.git
+```
+
+### 2. Install dependencies
+
+On Ubuntu, Debian, or Raspberry Pi OS:
+
+```bash
+sudo apt-get install -y $(cat AppleWin/source/linux/raspbian.list.txt)
+```
+
+See [build.yaml](/.github/workflows/build.yaml) for current CI setups (Linux and MSYS2), and [msys2.md](/source/frontends/docs/msys2.md) / [mxe.md](/source/frontends/docs/mxe.md) for Windows cross-builds.
+
+### 3. Build
+
+```bash
 cd AppleWin
-mkdir build
-cd build
-cmake -DCMAKE_BUILD_TYPE=RELEASE ..
-make
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
 ```
 
-### Frontend selection
+To build only specific frontends (all are built if none is specified), pass one or more of `BUILD_SA2`, `BUILD_LIBRETRO`, `BUILD_QAPPLE`, `BUILD_APPLEN`:
 
-There are 4 `cmake` variables to selectively enable frontends: `BUILD_APPLEN`, `BUILD_QAPPLE`, `BUILD_SA2` and `BUILD_LIBRETRO`.
-
-Usage:
-
-```
-cmake -DBUILD_SA2=ON -DBUILD_LIBRETRO=ON ..
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SA2=ON -DBUILD_LIBRETRO=ON
+cmake --build build
 ```
 
-or use `cmake-gui` (if none is selected, they are all built).
+## Packaging
 
-### Packaging
-
-It is possible to create `.deb` and `.rpm` packages using `cpack`. Use `cpack -G DEB` or `cpack -G RPM` from the build folder. It is best to build packages for the running system.
-
-## Speed
-
-### Fedora
-
-Intel(R) Core(TM) i5-4460  CPU @ 3.20GHz
-
-Full update = 582 MHz
-
-| Video Stype | Video update |
-| :--- | ---: |
-| RGB Monitor | 39 |
-| NTSC Monitor | 27 |
-| Color TV | 25 |
-| B&W TV | 27 |
-| Amber Monitor | 31 |
-
-### Raspbian
-
-Pi 3B+
-
-Full update = 54 MHz
-
-| Video Stype | Video update |
-| :--- | ---: |
-| RGB Monitor | 5.3 |
-| NTSC Monitor | 3.6 |
-| Color TV | 2.6 |
-| B&W TV | 2.9 |
-| Amber Monitor | 4.5 |
+* **Snap:** build the `slot6` snap locally from the repository root with `snapcraft pack` using [snapcraft.yaml](/snap/snapcraft.yaml). See [snap/README.md](/snap/README.md) for prerequisites, local install, and Snap Store publishing.
+* **DEB / RPM:** run `cpack -G DEB` or `cpack -G RPM` from the `build` directory.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Slot 6
+GenericName=Apple II Emulator
+Comment=Cycle-accurate Apple II, II+, and IIe emulator based on AppleWin
+Icon=${SNAP}/meta/gui/slot6.svg
+Exec=slot6
+Terminal=false
+Categories=Game;Emulator;
+Keywords=Apple;Apple II;AppleWin;6502;Emulator;Retro;slot6;
+StartupWMClass=org.applewin
