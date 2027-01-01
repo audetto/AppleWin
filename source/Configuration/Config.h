@@ -38,6 +38,8 @@ public:
 	CConfigNeedingRestart();	// zero initialise
 
 	void Reload();	// update from current global configuration
+	void SetApple2Type(eApple2Type apple2Type);
+	bool HasUthernet() const;
 	std::string DescribeChanges(const CConfigNeedingRestart& oldConfig) const;
 	void ApplyForRestart(const CConfigNeedingRestart& oldConfig) const;
 

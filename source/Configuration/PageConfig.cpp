@@ -139,24 +139,7 @@ INT_PTR CPageConfig::DlgProcInternal(HWND hWnd, UINT message, WPARAM wparam, LPA
 			{
 				const uint32_t newComputerMenuItem = (uint32_t) SendDlgItemMessage(hWnd, IDC_COMPUTER, CB_GETCURSEL, 0, 0);
 				const eApple2Type newApple2Type = GetApple2Type(newComputerMenuItem);
-				m_PropertySheetHelper.GetConfigNew().m_Apple2Type = newApple2Type;
-				if (newApple2Type != A2TYPE_CLONE)
-				{
-					m_PropertySheetHelper.GetConfigNew().m_CpuType = ProbeMainCpuDefault(newApple2Type);
-				}
-				else // A2TYPE_CLONE
-				{
-					// NB. A2TYPE_CLONE could be either 6502(Pravets) or 65C02(TK3000 //e)
-					// - Set correctly in PageAdvanced.cpp for IDC_CLONETYPE
-					m_PropertySheetHelper.GetConfigNew().m_CpuType = CPU_UNKNOWN;
-				}
-
-				if (IsApple2Original(newApple2Type))
-					m_PropertySheetHelper.GetConfigNew().m_Slot[SLOT0] = CT_Empty;
-				else if (IsApple2PlusOrClone(newApple2Type))
-					m_PropertySheetHelper.GetConfigNew().m_Slot[SLOT0] = CT_LanguageCard;
-				else
-					m_PropertySheetHelper.GetConfigNew().m_Slot[SLOT0] = CT_LanguageCardIIe;
+				m_PropertySheetHelper.GetConfigNew().SetApple2Type(newApple2Type);
 
 				if (newApple2Type != A2TYPE_CLONE)
 				{
@@ -444,9 +427,7 @@ void CPageConfig::ui_tfe_settings_dialog(HWND hWnd)
 
 void CPageConfig::ResetToDefault()
 {
-	const eApple2Type apple2Type = A2TYPE_APPLE2EENHANCED;
-	m_PropertySheetHelper.GetConfigNew().m_Apple2Type = apple2Type;
-	m_PropertySheetHelper.GetConfigNew().m_CpuType = ProbeMainCpuDefault(apple2Type);
+	m_PropertySheetHelper.GetConfigNew().SetApple2Type(A2TYPE_APPLE2EENHANCED);
 
 	m_PropertySheetHelper.GetConfigNew().m_confirmReboot = kConfirmReboot_Default;
 	m_PropertySheetHelper.GetConfigNew().m_masterVolume = kUserVolume_Default;

@@ -293,13 +293,14 @@ bool CConfigNeedingRestart::operator== (const CConfigNeedingRestart& other) cons
 	// . [Slots] m_parallelPrinterCard, m_mouseShowCrosshair, m_mouseRestrictToWindow
 	// . [Advanced] m_uSaveLoadStateMsg, m_saveStateOnExit, m_ciderPressPathname, m_gameIOConnectorType
 
+	const bool hasUthernet = HasUthernet();
+
 	return	m_Apple2Type == other.m_Apple2Type &&
 		m_CpuType == other.m_CpuType &&
 		m_videoRefreshRate == other.m_videoRefreshRate &&
 		memcmp(m_Slot, other.m_Slot, sizeof(m_Slot)) == 0 &&
 		m_SlotAux == other.m_SlotAux &&
-		m_tfeInterface == other.m_tfeInterface &&
-		m_tfeVirtualDNS == other.m_tfeVirtualDNS &&
+		(!hasUthernet || (m_tfeInterface == other.m_tfeInterface && m_tfeVirtualDNS == other.m_tfeVirtualDNS)) &&
 		m_RamWorksMemorySize == other.m_RamWorksMemorySize &&
 		(m_Slot[SLOT7] != CT_Appletini || m_appletini.ramWorksMB == other.m_appletini.ramWorksMB) &&
 		memcmp(m_SaturnMemorySize, other.m_SaturnMemorySize, sizeof(m_SaturnMemorySize)) == 0 &&
@@ -314,6 +315,38 @@ bool CConfigNeedingRestart::operator== (const CConfigNeedingRestart& other) cons
 bool CConfigNeedingRestart::operator!= (const CConfigNeedingRestart& other) const
 {
 	return !operator==(other);
+}
+
+void CConfigNeedingRestart::SetApple2Type(eApple2Type apple2Type)
+{
+	m_Apple2Type = apple2Type;
+	if (apple2Type != A2TYPE_CLONE)
+	{
+		m_CpuType = ProbeMainCpuDefault(apple2Type);
+	}
+	else // A2TYPE_CLONE
+	{
+		// NB. A2TYPE_CLONE could be either 6502(Pravets) or 65C02(TK3000 //e)
+		// - Set correctly in PageAdvanced.cpp for IDC_CLONETYPE
+		m_CpuType = CPU_UNKNOWN;
+	}
+
+	if (IsApple2Original(apple2Type))
+		m_Slot[SLOT0] = CT_Empty;
+	else if (IsApple2PlusOrClone(apple2Type))
+		m_Slot[SLOT0] = CT_LanguageCard;
+	else
+		m_Slot[SLOT0] = CT_LanguageCardIIe;
+}
+
+bool CConfigNeedingRestart::HasUthernet() const
+{
+	for (UINT slot = SLOT0; slot < NUM_SLOTS; slot++)
+	{
+		if (m_Slot[slot] == CT_Uthernet || m_Slot[slot] == CT_Uthernet2)
+			return true;
+	}
+	return false;
 }
 
 void CConfigNeedingRestart::SaveApple2Type(eApple2Type apple2Type)
@@ -393,6 +426,17 @@ void CConfigNeedingRestart::ApplyForRestart(const CConfigNeedingRestart& oldConf
 		{
 			if (oldConfig.m_hdcFirmware[slot] != m_hdcFirmware[slot])
 				dynamic_cast<HarddiskInterfaceCard&>(GetCardMgr().GetRef(slot)).SetHdcFirmwareMode(m_hdcFirmware[slot]);
+		}
+
+		if (m_Slot[slot] == CT_Appletini)
+		{
+			if (oldConfig.m_appletini.ramWorksMB != m_appletini.ramWorksMB)
+			{
+				AppletiniCard& card = dynamic_cast<AppletiniCard&>(GetCardMgr().GetRef(slot));
+				AppletiniSettings settings = card.GetSettings();
+				settings.ramWorksMB = m_appletini.ramWorksMB;
+				card.ApplySettings(settings);
+			}
 		}
 
 		if (m_Slot[slot] == CT_Uthernet || m_Slot[slot] == CT_Uthernet2)
@@ -497,11 +541,14 @@ std::string CConfigNeedingRestart::DescribeChanges(const CConfigNeedingRestart& 
 	if (memcmp(oldConfig.m_hdcFirmware, m_hdcFirmware, sizeof(oldConfig.m_hdcFirmware)) != 0)
 		strMsgMain += ". HDC firmware has changed\n";
 
-	if (oldConfig.m_tfeInterface != m_tfeInterface)
-		strMsgMain += ". Uthernet interface has changed\n";
+	if (HasUthernet())
+	{
+		if (oldConfig.m_tfeInterface != m_tfeInterface)
+			strMsgMain += ". Uthernet interface has changed\n";
 
-	if (oldConfig.m_tfeVirtualDNS != m_tfeVirtualDNS)
-		strMsgMain += ". Uthernet Virtual DNS has changed\n";
+		if (oldConfig.m_tfeVirtualDNS != m_tfeVirtualDNS)
+			strMsgMain += ". Uthernet Virtual DNS has changed\n";
+	}
 
 	if (oldConfig.m_serialPortItem != m_serialPortItem)
 		strMsgMain += ". SSC config has changed\n";
